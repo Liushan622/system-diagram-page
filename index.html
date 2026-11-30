@@ -6,7 +6,207 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>三张动态一次系统图</title>
-<!-- Source HTML deployed to GitHub Pages; see project copy index.html for full body. -->
+<style>
+  :root{
+    --bg:#f4f5f2; --panel:#ffffff; --ink:#1c2420; --muted:#5c6a62; --line:#d8ded8;
+    --v110:#7c3aed; --v35:#facc15; --vdc:#ea580c; --v400:#16a34a; --vrt:#dc2626;
+    --board:#101613; --board-line:#232b26;
+    --accent:#0f766e;
+    --dur:2.6s;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#141816; --panel:#1d2320; --ink:#e8ede9; --muted:#9fb0a5; --line:#333d36; --board:#0b0f0d; --accent:#2dd4bf; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+  button,[role="button"],select,input{font:inherit}
+  button{min-height:40px}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px 14px 40px}
+  h1{font-size:22px;line-height:1.3;margin:4px 0 6px;font-weight:700}
+  .sub{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 14px}
+  /* tabs */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .tab{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:9px 14px;cursor:pointer;font-size:15px}
+  .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  /* controls */
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  .controls button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 16px;cursor:pointer;min-width:96px}
+  .controls label{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:8px;min-height:40px}
+  .controls input[type="range"]{width:150px;accent-color:var(--accent);min-height:32px}
+  .spdval{font-variant-numeric:tabular-nums;color:var(--ink);min-width:34px}
+  /* board */
+  .board{background:var(--board);border:1px solid var(--board-line);border-radius:14px;padding:10px;overflow:hidden}
+  .board svg{width:100%;height:auto;display:block}
+  .fig{display:none}
+  .fig.on{display:block}
+  /* svg diagram styles */
+  .wire{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .wire.thin{stroke-width:2}
+  .w110{stroke:var(--v110)} .w35{stroke:var(--v35)} .wdc{stroke:var(--vdc)} .w400{stroke:var(--v400)}
+  .bus{stroke-width:6}
+  .flow{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-dasharray:0.1 15.9;opacity:.95;pointer-events:none;
+        animation:flowmove var(--dur) linear infinite;filter:drop-shadow(0 0 3px rgba(255,255,255,.8))}
+  .flow.thin{stroke-width:2}
+  @keyframes flowmove{to{stroke-dashoffset:-160}}
+  .paused .flow{animation-play-state:paused}
+  @media (prefers-reduced-motion: reduce){ .flow{animation:none} }
+  .dev{fill:var(--board);stroke-width:2.4}
+  .dev110{stroke:var(--v110)} .dev35{stroke:var(--v35)} .devdc{stroke:var(--vdc)} .dev400{stroke:var(--v400)}
+  .brk{stroke-width:2.2}
+  .lbl{fill:#e8ede9;font-size:14px;font-family:inherit}
+  .lbl.sm{font-size:12px} .lbl.lg{font-size:17px;font-weight:700}
+  .lbl.dim{fill:#9fb3a6}
+  .lbl.c110{fill:#c4b5fd} .lbl.c35{fill:#fde047} .lbl.cdc{fill:#fdba74} .lbl.c400{fill:#86efac} .lbl.crt{fill:#fca5a5}
+  .box{fill:#171e1a;stroke:#3a453e;stroke-width:1.2}
+  .dash{stroke-dasharray:6 5}
+  /* ---- 开关 / 闸刀分合 ---- */
+  .sw{cursor:pointer}
+  .sw .brk-rect{fill:#dc2626}
+  .sw.open .brk-rect{fill:#101613;stroke:#22c55e}
+  .sw .brk-dot{fill:#fff}
+  .sw.open .brk-dot{fill:#22c55e}
+  .blade-el{transition:transform .3s ease;transform-box:fill-box;transform-origin:0% 100%}
+  .sw.open .blade-el{transform:rotate(38deg)}
+  .sw.open .xm-el{stroke:#22c55e;opacity:.75}
+  .blade-gnd{transition:transform .3s ease;transform-box:fill-box;transform-origin:100% 100%}
+  .sw.open .blade-gnd{transform:rotate(48deg)}
+  .blade-gnd-r{transition:transform .3s ease;transform-box:fill-box;transform-origin:0% 100%}
+  .sw.open .blade-gnd-r{transform:rotate(-48deg)}
+  .pill-bg{fill:#dc2626;stroke:#101613;stroke-width:1.4}
+  .sw.open .pill-bg{fill:#16a34a}
+  .pill-txt{fill:#fff;font-size:10px;font-weight:700;pointer-events:none}
+  /* ---- 闭锁逻辑 ---- */
+  .sw.locked{cursor:not-allowed}
+  .sw.locked .brk-rect,.sw.locked .blade-el{opacity:.92}
+  .lock-badge-bg{fill:#f59e0b;stroke:#101613;stroke-width:1.2}
+  .lock-badge-txt{fill:#111;font-size:9px;font-weight:800;pointer-events:none}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+  .sw.shake{animation:shake .35s ease}
+  .lockbar{border-radius:12px;padding:11px 14px;margin:0 0 12px;font-size:14px;line-height:1.65;border:1px solid var(--line);background:var(--panel)}
+  .lockbar.ok{border-color:#16a34a}
+  .lockbar.blocked{border-color:#dc2626;background:#fef2f2;color:#7f1d1d}
+  @media (prefers-color-scheme: dark){ .lockbar.blocked{background:#2a1212;color:#fecaca} }
+  .lockbar b{font-weight:700}
+  .swstat{font-size:13.5px;color:var(--ink);line-height:1.6}
+  .wire.dead{stroke:#39423d !important;opacity:.55}
+  .flow.dead{display:none}
+  @media (prefers-color-scheme: dark){ .ic-sw .st.on{color:#f87171} .ic-sw .st.off{color:#4ade80} }
+  /* clickable devices (fig1) */
+  .devhit{cursor:pointer}
+  .hitbox{fill:transparent;stroke:none}
+  .devhit:hover .hitbox{fill:rgba(255,255,255,.05);stroke:rgba(255,255,255,.45);stroke-width:1.2}
+  .devhit.sel .hitbox{fill:rgba(255,255,255,.10);stroke:#ffffff;stroke-width:1.6;stroke-dasharray:6 4}
+  .devhit:focus{outline:none}
+  .devhit:focus .hitbox{stroke:#ffffff;stroke-width:1.4}
+  .landbtn{margin-left:auto;border:1px solid var(--accent);color:var(--accent);background:var(--panel);border-radius:10px;padding:9px 16px;cursor:pointer;font-size:15px;min-height:40px}
+  body.rot{overflow:hidden}
+  body.rot .stage{position:fixed;left:50%;top:50%;width:100vh;height:100vw;max-width:none;margin:0;transform:translate(-50%,-50%) rotate(90deg);overflow-y:auto;z-index:60;background:var(--bg)}
+</style>
 </head>
-<body>Static diagram page pending full content upload.</body>
-</html>
+<body>
+<div class="wrap stage" id="stage">
+  <div class="tabs" role="tablist" aria-label="选择图纸">
+    <button class="tab" role="tab" aria-selected="true" data-fig="fig1">图1 · 牵引变电所</button>
+    <button class="tab" role="tab" aria-selected="false" data-fig="fig2">图2 · 降压变电所</button>
+    <button class="tab" role="tab" aria-selected="false" data-fig="fig3">图3 · 漕盈主变电所</button>
+    <button class="landbtn" id="landBtn" type="button">⤢ 横屏</button>
+  </div>
+
+  <div class="controls">
+    <button id="playBtn" type="button">⏸ 暂停流动</button>
+    <button id="resetSw" type="button">⟲ 全部合闸复位</button>
+    <span class="swstat" id="swStat">当前图：全部开关合闸（接地开关分闸）</span>
+  </div>
+
+  <div class="lockbar ok" id="lockBar" role="status" aria-live="polite"><b>闭锁状态：</b>点图中开关即可分合（红合绿分）；违规操作会被五防闭锁拦住，这里会说明原因与正确顺序。</div>
+  <div class="board" id="board">
+    <section class="fig on" id="fig1" aria-label="图1 牵引变电所一次系统图"></section>
+    <section class="fig" id="fig2" aria-label="图2 降压变电所一次系统图"></section>
+    <section class="fig" id="fig3" aria-label="图3 漕盈主变电所一次系统图"></section>
+  </div>
+  </div>
+
+<script>
+"use strict";
+/* ---------- SVG builders ---------- */
+var NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function txt(parent,x,y,s,cls,anchor){var t=el("text",{x:x,y:y,"class":"lbl "+(cls||""),"text-anchor":anchor||"middle"},parent);t.textContent=s;return t;}
+function pts(arr){return arr.map(function(p){return p.join(",");}).join(" ");}
+function wire(g,arr,volt,opt){
+  opt=opt||{};
+  var cls="wire w"+volt+(opt.bus?" bus":"")+(opt.thin?" thin":"")+(opt.dash?" dash":"");
+  var w=el("polyline",{points:pts(arr),"class":cls},g);
+  if(opt.zone)w.setAttribute("data-zone",opt.zone);
+  if(!opt.noflow){
+    var f=el("polyline",{points:pts(arr),"class":"flow"+(opt.thin?" thin":""),pathLength:160},g);
+    if(opt.zone)f.setAttribute("data-zone",opt.zone);
+  }
+}
+function pill(p,x,y){
+  el("circle",{cx:x,cy:y,r:8.5,"class":"pill-bg"},p);
+  var t=txt(p,x,y+3.5,"合","pill-txt"); t.setAttribute("class","pill-txt");
+  return t;
+}
+function breaker(g,x,y,volt,label,sub,swId){
+  var p=g;
+  if(swId){ p=el("g",{"class":"sw","data-sw":swId},g); }
+  el("rect",{x:x-8,y:y-8,width:16,height:16,"class":"dev brk brk-rect dev"+volt},p);
+  el("circle",{cx:x,cy:y,r:2.6,"class":"brk-dot"},p);
+  if(swId) pill(p,x-17,y-15);
+  if(label)txt(g,x+16,y-2,label,"sm","start");
+  if(sub)txt(g,x+16,y+13,sub,"sm dim","start");
+  return p;
+}
+function isolator(g,x,y,volt,label,sub,swId){
+  var p=g;
+  if(swId){ p=el("g",{"class":"sw","data-sw":swId},g); }
+  el("line",{x1:x,y1:y+10,x2:x,y2:y-2,stroke:"var(--v"+volt+")","stroke-width":2.4},p);
+  el("line",{x1:x,y1:y-2,x2:x,y2:y-14,stroke:"var(--v"+volt+")","stroke-width":2.4,"class":"blade-el"},p);
+  el("circle",{cx:x,cy:y-2,r:2.2,fill:"#fff"},p);
+  if(swId) pill(p,x-16,y-14);
+  if(label)txt(g,x+18,y-4,label,"sm","start");
+  if(sub)txt(g,x+18,y+11,sub,"sm dim","start");
+  return p;
+}
+function ct(g,x,y,volt){
+  el("circle",{cx:x-7,cy:y,r:6,"class":"dev dev"+volt},g);
+  el("circle",{cx:x+7,cy:y,r:6,"class":"dev dev"+volt},g);
+}
+function ground(g,x,y){
+  el("line",{x1:x,y1:y,x2:x,y2:y+8,stroke:"#9fb3a6","stroke-width":2},g);
+  el("line",{x1:x-9,y1:y+8,x2:x+9,y2:y+8,stroke:"#9fb3a6","stroke-width":2},g);
+  el("line",{x1:x-6,y1:y+13,x2:x+6,y2:y+13,stroke:"#9fb3a6","stroke-width":2},g);
+  el("line",{x1:x-3,y1:y+18,x2:x+3,y2:y+18,stroke:"#9fb3a6","stroke-width":2},g);
+}
+function groundTop(g,x,y){
+  /* 顶部接地：接地端在上方时符号翻转，最宽横线在下贴器件、向上逐级变窄 */
+  el("line",{x1:x,y1:y-8,x2:x,y2:y,stroke:"#9fb3a6","stroke-width":2},g);
+  el("line",{x1:x-9,y1:y-8,x2:x+9,y2:y-8,stroke:"#9fb3a6","stroke-width":2},g);
+  el("line",{x1:x-6,y1:y-13,x2:x+6,y2:y-13,stroke:"#9fb3a6","stroke-width":2},g);
+  el("line",{x1:x-3,y1:y-18,x2:x+3,y2:y-18,stroke:"#9fb3a6","stroke-width":2},g);
+}
+function arrester(g,x,y,volt,label){
+  el("rect",{x:x-5,y:y,width:10,height:20,"class":"dev dev"+volt},g);
+  groundTop(g,x,y);
+  if(label)txt(g,x+14,y+14,label,"sm","start");
+}
+function pt(g,x,y,volt,label){
+  el("circle",{cx:x,cy:y,r:11,"class":"dev dev"+volt},g);
+  el("circle",{cx:x,cy:y+13,r:11,"class":"dev dev"+volt},g);
+  if(label)txt(g,x,y+42,label,"sm");
+}
+function transformer(g,x,y,volt,label,sub){
+  el("circle",{cx:x,cy:y-10,r:15,"class":"dev dev"+volt},g);
+  el("circle",{cx:x,cy:y+10,r:15,"class":"dev dev"+volt},g);
+  txt(g,x,y-3,"△","sm"); txt(g,x,y+17,"Y","sm");
+  if(label)txt(g,x+26,y+2,label,"","start");
+  if(sub)txt(g,x+26,y+18,sub,"sm dim","start");
+}
+function newSVG(w,h,title){
+  var s=el("svg",{viewBox:"0 0 "+w+" "+h,xmlns:NS,role:"img","aria-label":title},null);
+  el("rect",{x:0,y:0,width:w,height:h,fill:"#101613"},s);
+  return s;
+}
+</script>
+<!-- full body continues in appended chunks; deployment will be retried via chunked repository writes -->
