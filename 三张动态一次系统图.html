@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>图1 牵引变电所 · 图2 降压变电所一次系统图</title>
+<style>
+  :root{
+    --bg:#f4f5f2; --panel:#ffffff; --ink:#1c2420; --muted:#5c6a62; --line:#d8ded8;
+    --v110:#7c3aed; --v35:#facc15; --vdc:#ea580c; --v400:#16a34a; --vrt:#dc2626;
+    --board:#101613; --board-line:#232b26;
+    --accent:#0f766e;
+    --dur:2.6s;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#141816; --panel:#1d2320; --ink:#e8ede9; --muted:#9fb0a5; --line:#333d36; --board:#0b0f0d; --accent:#2dd4bf; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+  button,[role="button"],select,input{font:inherit}
+  button{min-height:40px}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px 14px 40px}
+  h1{font-size:22px;line-height:1.3;margin:4px 0 6px;font-weight:700}
+  .sub{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 14px}
+  /* tabs */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .tab{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:0 14px;cursor:pointer;font-size:15px;height:42px;display:inline-flex;align-items:center}
+  .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  /* controls */
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  .controls button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 16px;cursor:pointer;min-width:96px}
+  .controls label{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:8px;min-height:40px}
+  .controls input[type="range"]{width:150px;accent-color:var(--accent);min-height:32px}
+  .spdval{font-variant-numeric:tabular-nums;color:var(--ink);min-width:34px}
+  /* board */
+  .board{background:var(--board);border:1px solid var(--board-line);border-radius:14px;padding:10px;overflow:hidden}
+  .board svg{width:100%;height:auto;display:block}
+  .fig{display:none}
+  .fig.on{display:block}
+  /* svg diagram styles */
+  .wire{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .wire.thin{stroke-width:2}
+  .w110{stroke:var(--v110)} .w35{stroke:var(--v35)} .wdc{stroke:var(--vdc)} .w400{stroke:var(--v400)}
+  .bus{stroke-width:6}
+  .flow{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-dasharray:0.1 15.9;opacity:.95;pointer-events:none;
+        animation:flowmove var(--dur) linear infinite;filter:drop-shadow(0 0 3px rgba(255,255,255,.8))}
+  .flow.thin{stroke-width:2}
+  @keyframes flowmove{to{stroke-dashoffset:-160}}
+  .paused .flow{animation-play-state:paused}
+  @media (prefers-reduced-motion: reduce){ .flow{animation:none} }
+  .dev{fill:var(--board);stroke-width:2.4}
+  .dev110{stroke:var(--v110)} .dev35{stroke:var(--v35)} .devdc{stroke:var(--vdc)} .dev400{stroke:var(--v400)}
+  .brk{stroke-width:2.2}
+  .lbl{fill:#e8ede9;font-size:14px;font-family:inherit}
+  .lbl.sm{font-size:12px} .lbl.lg{font-size:17px;font-weight:700}
+  .lbl.dim{fill:#9fb3a6}
+  .lbl.c110{fill:#c4b5fd} .lbl.c35{fill:#fde047} .lbl.cdc{fill:#fdba74} .lbl.c400{fill:#86efac} .lbl.crt{fill:#fca5a5}
+  .box{fill:#171e1a;stroke:#3a453e;stroke-width:1.2}
+  .dash{stroke-dasharray:6 5}
+  /* ---- 开关 / 闸刀分合 ---- */
+  .sw{cursor:pointer}
+  .sw .brk-rect{fill:#dc2626}
+  .sw.open .brk-rect{fill:#101613;stroke:#22c55e}
+  .sw .brk-dot{fill:#fff}
+  .sw.open .brk-dot{fill:#22c55e}
+  .blade-el{transition:transform .3s ease;transform-box:fill-box;transform-origin:0% 100%}
+  .sw.open .blade-el{transform:rotate(38deg)}
+  .sw.open .xm-el{stroke:#22c55e;opacity:.75}
+  .blade-gnd{transition:transform .3s ease;transform-box:fill-box;transform-origin:100% 100%}
+  .sw.open .blade-gnd{transform:rotate(48deg)}
+  .blade-gnd-r{transition:transform .3s ease;transform-box:fill-box;transform-origin:0% 100%}
+  .sw.open .blade-gnd-r{transform:rotate(-48deg)}
+  .pill-bg{fill:#dc2626;stroke:#101613;stroke-width:1.4}
+  .sw.open .pill-bg{fill:#16a34a}
+  .pill-txt{fill:#fff;font-size:10px;font-weight:700;pointer-events:none}
+  /* ---- 闭锁逻辑 ---- */
+  .sw.locked{cursor:not-allowed}
+  .sw.locked .brk-rect,.sw.locked .blade-el{opacity:.92}
+  .lock-badge-bg{fill:#f59e0b;stroke:#101613;stroke-width:1.2}
+  .lock-badge-txt{fill:#111;font-size:8px;font-weight:800;pointer-events:none}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+  .sw.shake{animation:shake .35s ease}
+  .lockbar{border-radius:12px;padding:11px 14px;margin:0 0 12px;font-size:14px;line-height:1.65;border:1px solid var(--line);background:var(--panel)}
+  .lockbar.ok{border-color:#16a34a}
+  .lockbar.blocked{border-color:#dc2626;background:#fef2f2;color:#7f1d1d}
+  @media (prefers-color-scheme: dark){ .lockbar.blocked{background:#2a1212;color:#fecaca} }
+  .lockbar b{font-weight:700}
+  .swstat{font-size:13.5px;color:var(--ink);line-height:1.6}
+  .wire.dead{stroke:#39423d !important;opacity:.55}
+  .flow.dead{display:none}
+  @media (prefers-color-scheme: dark){ .ic-sw .st.on{color:#f87171} .ic-sw .st.off{color:#4ade80} }
+  /* clickable devices (fig1) */
+  .devhit{cursor:pointer}
+  .hitbox{fill:transparent;stroke:none}
+  .devhit:hover .hitbox{fill:rgba(255,255,255,.05);stroke:rgba(255,255,255,.45);stroke-width:1.2}
+  .devhit.sel .hitbox{fill:rgba(255,255,255,.10);stroke:#ffffff;stroke-width:1.6;stroke-dasharray:6 4}
+  .devhit:focus{outline:none}
+  .devhit:focus .hitbox{stroke:#ffffff;stroke-width:1.4}
+  .landbtn{border:1px solid var(--accent);color:var(--accent);background:var(--panel);border-radius:10px;padding:0 16px;cursor:pointer;font-size:15px;height:42px;display:inline-flex;align-items:center}
+  .resetbtn{margin-left:auto;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:0 16px;cursor:pointer;font-size:15px;height:42px;display:inline-flex;align-items:center}
+  .statline{margin:0 2px 12px}
+  /* ---- 倒闸操作票（图1） ---- */
+  .ticket{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px}
+  .ticket h2{font-size:17px;margin:0;font-weight:700}
+  .tk-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .tk-prog{margin-left:auto;font-size:13.5px;color:var(--muted)}
+  .tk-prog.done{color:#16a34a;font-weight:700}
+  .tk-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .tk-tab{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font-size:14px}
+  .tk-tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .tk-task{font-size:14.5px;line-height:1.6;margin:0 0 10px}
+  .tk-task b{color:var(--accent)}
+  .tk-steps{list-style:none;margin:0;padding:0}
+  .tk-step{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;font-size:14.5px;line-height:1.55}
+  .tk-step .no{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+  .tk-step .tx{flex:1 1 auto}
+  .tk-step .chip{flex:0 0 auto;font-size:12.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .tk-step.done{opacity:.78}
+  .tk-step.done .chip{border-color:#16a34a;color:#16a34a;font-weight:700}
+  .tk-step.done .no{background:#16a34a;border-color:#16a34a;color:#fff}
+  .tk-step.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .tk-step.cur .chip{border-color:var(--accent);color:var(--accent);font-weight:700}
+  .tk-exec{flex:0 0 auto;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:6px 14px;cursor:pointer;font-size:14px}
+  .tk-exec:disabled{opacity:.35;cursor:not-allowed}
+  .tk-note{font-size:13px;color:var(--muted);line-height:1.6;margin:2px 0 0}
+  body.rot{overflow:hidden}
+  body.rot .stage{position:fixed;left:50%;top:50%;width:100vh;height:100vw;max-width:none;margin:0;transform:translate(-50%,-50%) rotate(90deg);overflow-y:auto;z-index:60;background:var(--bg)}
+</style>
+</head>
+<body>
+<div class="wrap stage" id="stage">
+  <div class="tabs" role="tablist" aria-label="选择图纸">
+    <button class="tab" role="tab" aria-selected="true" data-fig="fig1">图1 · 牵引变电所</button>
+    <button class="tab" role="tab" aria-selected="false" data-fig="fig2">图2 · 降压变电所</button>
+    <button class="resetbtn" id="resetSw" type="button">⟲ 全部合闸复位</button>
+    <button class="landbtn" id="landBtn" type="button">⤢ 横屏</button>
+  </div>
+
+  <div class="statline"><span class="swstat" id="swStat">当前图：全部开关合闸（接地开关分闸）</span></div>
+
+  <div class="lockbar ok" id="lockBar" role="status" aria-live="polite"><b>闭锁状态：</b>点图中开关即可分合（红合绿分）；违规操作会被五防闭锁拦住，这里会说明原因与正确顺序。</div>
+  <div class="board" id="board">
+    <section class="fig on" id="fig1" aria-label="图1 牵引变电所一次系统图"></section>
+    <section class="fig" id="fig2" aria-label="图2 降压变电所一次系统图"></section>
+  </div>
+
+  <section class="ticket" id="ticketPanel" aria-label="图1 典型倒闸操作票">
+    <div class="tk-head">
+      <h2>图1 · 典型倒闸操作票</h2>
+      <span class="tk-prog" id="tkProg"></span>
+    </div>
+    <div class="tk-tabs" id="tkTabs" role="tablist" aria-label="选择操作票"></div>
+    <p class="tk-task" id="tkTask"></p>
+    <ol class="tk-steps" id="tkSteps"></ol>
+    <p class="tk-note">操作票与图面进线开关联动：点当前步的「执行」即操作图中的对应开关，也可以直接点图中开关，票上步骤会随开关实际位置自动打勾；顺序不对或带接地、带负荷操作会被五防闭锁拦下，原因见上方状态栏。</p>
+  </section>
+  </div>
+
+<script>
+"use strict";
+/* ---------- SVG builders ---------- */
+var NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function txt(parent,x,y,s,cls,anchor){var t=el("text",{x:x,y:y,"class":"lbl "+(cls||""),"text-anchor":anchor||"middle"},parent);t.textContent=s;return t;}
+function pts(arr){return arr.map(function(p){return p.join(",");}).join(" ");}
+function wire(g,arr,volt,opt){
+  opt=opt||{};
+  var cls="wire w"+volt+(opt.bus?" bus":"")+(opt.thin?" thin":"")+(opt.dash?" dash":"");
+  var w=el("polyline",{points:pts(arr),"class":cls},g);
+  if(opt.zone)w.setAttribute("data-zone",opt.zone);
+  if(!opt.noflow){
+    var f=el("polyline",{points:pts(arr),"class":"flow"+(opt.thin?" thin":""),pathLength:160},g);
+    if(opt.zone)f.setAttribute("data-zone",opt.zone);
+  }
+}
+function pill(p,x,y){
+  el("circle",{cx:x,cy:y,r:8.5,"class":"pill-bg"},p);
+  var t=txt(p,x,y+3.5,"合","pill-txt"); t.setAttribute("class","pill-txt");
+  return t;
+}
+function breaker(g,x,y,volt,label,sub,swId){
+  var p=g;
+  if(swId){ p=el("g",{"class":"sw","data-sw":swId},g); }
+  el("rect",{x:x-8,y:y-8,width:16,height:16,"class":"dev brk brk-rect dev"+volt},p);
+  el("circle",{cx:x,cy:y,r:2.6,"class":"brk-dot"},p);
+  if(swId) pill(p,x-17,y-15);
+  if(label)txt(g,x+16,y-2,label,"sm","start");
+  if(sub)txt(g,x+16,y+13,sub,"sm dim","start");
+  return p;
+}
+function isolator(g,x,y,volt,label,sub,swId){
+  var p=g;
+  if(swId){ p=el("g",{"class":"sw","data-sw":swId},g); }
+  el("line",{x1:x,y1:y+10,x2:x,y2:y-2,stroke:"var(--v"+volt+")","stroke-width":2.4},p);
+  el("line",{x1:x,y1:y-2,x2:x,y2:y-14,stroke:"var(--v"+volt+")","stroke-width":2.4,"class":"blade-el"},p);
+  el("circle",{cx:x,cy:y-2,r:2.2,fill:"#fff"},p);
+  if(swId) pill(p,x-16,y-14);
+  if(label)txt(g,x+18,y-4,label,"sm","start");
+  if(sub)txt(g,x+18,y+11,sub,"sm dim","start");
+  return p;
+}
+function ct(g,x,y,volt){
+  el("circle",{cx:x-7,cy:y,r:6,"class":"dev dev"+volt},g);
+  el("circle",{cx:x+7,cy:y,r:6,"class":"dev dev"+volt},g);
+}
+function ground(g,x,y){
+  el("line",{x1:x,y1:y,x2:x,y2:y+8,stroke:"#9fb3a6","stroke-width":2},g);
+  el("line",{x1:x-9,y1:y+8,x2:x+9,y2:y+8,stroke:"#9fb3a6","stroke-width":2},g);
+  el("line",{x1:x-6,y1:y+13,x2:x+6,y2:y+13,stroke:"#9fb3a6","stroke-width":2},g);
+  el("line",{x1:x-3,y1:y+18,x2:x+3,y2:y+18,stroke:"#9fb3a6","stroke-width":2},g);
+}
+function groundTop(g,x,y){
+  /* 顶部接地：接地端在上方时符号翻转，最宽横线在下贴器件、向上逐级变窄 */
+  el("line",{x1:x,y1:y-8,x2:x,y2:y,stroke:"#9fb3a6","stroke-width":2},g);
+  el("line",{x1:x-9,y1:y-8,x2:x+9,y2:y-8,stroke:"#9fb3a6","stroke-width":2},g);
+  el("line",{x1:x-6,y1:y-13,x2:x+6,y2:y-13,stroke:"#9fb3a6","stroke-width":2},g);
+  el("line",{x1:x-3,y1:y-18,x2:x+3,y2:y-18,stroke:"#9fb3a6","stroke-width":2},g);
+}
+function arrester(g,x,y,volt,label){
+  el("rect",{x:x-5,y:y,width:10,height:20,"class":"dev dev"+volt},g);
+  groundTop(g,x,y);
+  if(label)txt(g,x+14,y+14,label,"sm","start");
+}
+function pt(g,x,y,volt,label){
+  el("circle",{cx:x,cy:y,r:11,"class":"dev dev"+volt},g);
+  el("circle",{cx:x,cy:y+13,r:11,"class":"dev dev"+volt},g);
+  if(label)txt(g,x,y+42,label,"sm");
+}
+function transformer(g,x,y,volt,label,sub){
+  el("circle",{cx:x,cy:y-10,r:15,"class":"dev dev"+volt},g);
+  el("circle",{cx:x,cy:y+10,r:15,"class":"dev dev"+volt},g);
+  txt(g,x,y-3,"△","sm"); txt(g,x,y+17,"Y","sm");
+  if(label)txt(g,x+26,y+2,label,"","start");
+  if(sub)txt(g,x+26,y+18,sub,"sm dim","start");
+}
+function newSVG(w,h,title){
+  var s=el("svg",{viewBox:"0 0 "+w+" "+h,xmlns:NS,role:"img","aria-label":title},null);
+  el("rect",{x:0,y:0,width:w,height:h,fill:"#101613"},s);
+  return s;
+}
+</script>
+<script>
+"use strict";
+/* ================= 图1 牵引变电所（按新原图精修） ================= */
+(function(){
+  var s=newSVG(1200,1140,"图1 牵引变电所一次系统图"), g=s;
+  var R="var(--v35)", O="var(--vdc)", RD="var(--vrt)", GY="#9fb3a6";
+  var BUS=300, P=840, N=865; /* 35kV母线 / DC正 / DC负 */
+  function L(p,x1,y1,x2,y2,c,w){return el("line",{x1:x1,y1:y1,x2:x2,y2:y2,stroke:c,"stroke-width":w||2.4,"stroke-linecap":"round"},p);}
+  function CIR(p,x,y,r,c){el("circle",{cx:x,cy:y,r:r,fill:"#101613",stroke:c,"stroke-width":2.2},p);}
+  function DOT(p,x,y,c){el("circle",{cx:x,cy:y,r:3.6,fill:c},p);}
+  function hit(id,x,y,w,h){var gr=el("g",{"class":"devhit","data-dev":id,tabindex:"0",role:"button"},g);el("rect",{x:x,y:y,width:w,height:h,rx:8,"class":"hitbox"},gr);return gr;}
+  function swD(p,x,y,c,swId){var q=p;if(swId){q=el("g",{"class":"sw","data-sw":swId},p);}el("circle",{cx:x,cy:y-14,r:2.3,fill:"#fff"},q);el("circle",{cx:x,cy:y+14,r:2.3,fill:"#fff"},q);var bl=L(q,x,y+14,x,y-14,c);bl.setAttribute("class","blade-el");if(swId)pill(q,x-20,y-16);return q;}
+  function brkD(p,x,y,c,swId){var q=swD(p,x,y,c,swId);var a=L(q,x-6,y+8,x+6,y+20,c,2.2);a.setAttribute("class","xm-el");var b=L(q,x-6,y+20,x+6,y+8,c,2.2);b.setAttribute("class","xm-el");return q;}
+  function xM(p,x,y,c,swId){var q=p;if(swId){q=el("g",{"class":"sw","data-sw":swId},p);}var a=L(q,x-6,y-6,x+6,y+6,c,2.2);a.setAttribute("class","xm-el");var b=L(q,x-6,y+6,x+6,y-6,c,2.2);b.setAttribute("class","xm-el");if(swId)pill(q,x-22,y-14);return q;}
+  function gndAt(p,x,y){L(p,x,y-8,x,y-2,GY,2);L(p,x-9,y-2,x+9,y-2,GY,2);L(p,x-6,y+3,x+6,y+3,GY,2);L(p,x-3,y+8,x+3,y+8,GY,2);}
+  /* 顶部接地（避雷器上端）：接地端在器件上方时符号上下翻转——最宽横线贴器件、向上逐级变窄，最小横线在最上方（与原图 Ar1 / Ar2 一致） */
+  function gndTop(p,x,y){L(p,x,y,x,y+8,GY,2);L(p,x-9,y,x+9,y,GY,2);L(p,x-6,y-5,x+6,y-5,GY,2);L(p,x-3,y-10,x+3,y-10,GY,2);}
+  function gndR(p,x,y,c,swId){var q=p;if(swId){q=el("g",{"class":"sw open","data-sw":swId},p);}L(q,x,y,x+14,y,c,2.2);gndAt(q,x+14,y+10);if(swId)pill(q,x-28,y-12);return q;}
+  function gndL(p,x,y,c,swId,far){var q=p;if(swId){q=el("g",{"class":"sw open","data-sw":swId},p);}L(q,x,y,x-14,y,c,2.2);gndAt(q,x-14,y+10);if(swId)pill(q,far?x-48:x-38,y+22);return q;}
+  function ctG(p,x,y,c){[-16,0,16].forEach(function(dx){[-11,11].forEach(function(dy){CIR(p,x+dx,y+dy,6,c);});});L(p,x-24,y-17,x-24,y+17,c,2);L(p,x+24,y-17,x+24,y+17,c,2);}
+  function ctH(p,x,y,c){[-22,0,22].forEach(function(dx){CIR(p,x+dx,y,7,c);CIR(p,x+dx,y,3,c);});}
+  /* 折线 ∩ 形插座（原图为多边形折线拱顶，非圆弧）：拱顶中点接导线，两腿向下向外张开 */
+  function domeF(p,cx,top,w,h,c){el("polyline",{points:pts([[cx-w/2,top+h],[cx-w/2+3,top+h*0.55],[cx-w*0.30,top+4],[cx-w*0.13,top],[cx+w*0.13,top],[cx+w*0.30,top+4],[cx+w/2-3,top+h*0.55],[cx+w/2,top+h]]),fill:"none",stroke:c,"stroke-width":2.2,"stroke-linejoin":"round","stroke-linecap":"round"},p);}
+  /* 容性带电显示器支路（按原图）：横支 → 电容（两横线极板）→ 竖线下接 ∩ 形插座拱顶，插座即支路末端，下方不再接线 */
+  function capB(p,x,y,c){L(p,x,y,x+52,y,c);L(p,x+52,y,x+52,y+10,c);L(p,x+40,y+10,x+64,y+10,c,3);L(p,x+40,y+17,x+64,y+17,c,3);L(p,x+52,y+17,x+52,y+26,c);domeF(p,x+52,y+26,28,15,c);}
+  function cup(p,x,y,c){el("path",{d:"M "+(x-8)+" "+y+" A 8 8 0 0 0 "+(x+8)+" "+y,fill:"none",stroke:c,"stroke-width":2.4},p);}
+  function dome(p,x,y,c){el("path",{d:"M "+(x-8)+" "+y+" A 8 8 0 0 1 "+(x+8)+" "+y,fill:"none",stroke:c,"stroke-width":2.4},p);}
+  /* 211/212 手车断路器的一对半括弧：上括弧 ∩ 朝下、下括弧 ∪ 朝上，成对扩着上下插头 */
+  function brkTop(p,x,y,c){el("path",{d:"M "+(x-11)+" "+(y+6)+" L "+(x-11)+" "+y+" A 11 11 0 0 1 "+(x+11)+" "+y+" L "+(x+11)+" "+(y+6),fill:"none",stroke:c,"stroke-width":2.6,"stroke-linecap":"round"},p);}
+  function brkBot(p,x,y,c){el("path",{d:"M "+(x-11)+" "+(y-6)+" L "+(x-11)+" "+y+" A 11 11 0 0 0 "+(x+11)+" "+y+" L "+(x+11)+" "+(y-6),fill:"none",stroke:c,"stroke-width":2.6,"stroke-linecap":"round"},p);}
+  /* 开口三角形（开口△）：左侧边与底边完整，右侧边只画到一半、与底边右端留开口 */
+  function openDelta(p,cx,cy,c){L(p,cx,cy-6,cx-6,cy+5,c,1.8);L(p,cx-6,cy+5,cx+7,cy+5,c,1.8);L(p,cx,cy-6,cx+4,cy+1,c,1.8);}
+  function triD(p,x,y,c){el("polygon",{points:(x-7)+","+(y-6)+" "+(x+7)+","+(y-6)+" "+x+","+(y+7),fill:"none",stroke:c,"stroke-width":2.2},p);}
+  function triU(p,x,y,c){el("polygon",{points:(x-7)+","+(y+6)+" "+(x+7)+","+(y+6)+" "+x+","+(y-7),fill:"none",stroke:c,"stroke-width":2.2},p);}
+  function fuseH(p,x,y,c){el("rect",{x:x-20,y:y-5,width:40,height:10,fill:"#101613",stroke:c,"stroke-width":2},p);L(p,x-12,y,x+12,y,c,2);}
+  function fuseV(p,x,y,c){el("rect",{x:x-5,y:y-10,width:10,height:20,fill:"#101613",stroke:c,"stroke-width":2},p);}
+  function bowV(p,x,y,c){el("polygon",{points:(x-8)+","+(y-13)+" "+(x+8)+","+(y-13)+" "+x+","+y,fill:"none",stroke:c,"stroke-width":2.2},p);el("polygon",{points:(x-8)+","+(y+13)+" "+(x+8)+","+(y+13)+" "+x+","+y,fill:"none",stroke:c,"stroke-width":2.2},p);}
+  function mSw(p,x,y,c,side,swId){swD(p,x,y,c,swId);var mx=x+side*22;CIR(p,mx,y,10,c);txt(p,mx,y+4,"M","sm");}
+  /* ---------- 导线与电流（先画线，方向即供电方向） ---------- */
+  wire(g,[[150,66],[150,BUS]],"35",{zone:"in1"});
+  wire(g,[[1040,66],[1040,BUS]],"35",{zone:"in2"});
+  wire(g,[[30,BUS],[655,BUS]],"35",{bus:1,zone:"bus1"});
+  wire(g,[[1170,BUS],[845,BUS]],"35",{bus:1,zone:"bus2"});
+  wire(g,[[655,BUS],[655,95],[845,95],[845,BUS]],"35",{zone:"coupler"});
+  wire(g,[[150,BUS],[150,330]],"35",{noflow:1,thin:1,zone:"bus1"});
+  wire(g,[[1040,BUS],[1040,330]],"35",{noflow:1,thin:1,zone:"bus2"});
+  wire(g,[[255,BUS],[255,246]],"35",{noflow:1,thin:1,zone:"bus1"});
+  wire(g,[[940,BUS],[940,246]],"35",{noflow:1,thin:1,zone:"bus2"});
+  [440,610].forEach(function(x,i){
+    var fz=i===0?"feed1":"feed2", dp=i===0?"dcd1p":"dcd2p", dn=i===0?"dcd1n":"dcd2n";
+    wire(g,[[x,BUS],[x,530]],"35",{zone:fz});
+    wire(g,[[x-18,592],[x-18,640]],"35",{noflow:1,zone:fz});
+    wire(g,[[x+18,592],[x+18,640]],"35",{noflow:1,zone:fz});
+    wire(g,[[x-30,705],[x-30,P]],"dc",{zone:dp});
+    wire(g,[[x+30,N],[x+30,705]],"dc",{zone:dn}); /* 负极：回流自负母线向上流回整流器，方向与正极相反 */
+  });
+  wire(g,[[170,P],[1020,P]],"dc",{bus:1,zone:"dcbusP"});
+  wire(g,[[170,N],[1020,N]],"dc",{bus:1,zone:"dcbusN"}); /* 负母线：回流沿母线流向 2013/2014 负极支路 */
+  wire(g,[[258,P],[258,898],[332,898],[332,N]],"dc",{noflow:1,thin:1,zone:"ret"});
+  wire(g,[[420,918],[420,868]],"dc",{thin:1,zone:"ret"});
+  wire(g,[[345,918],[552,918]],"dc",{noflow:1,thin:1,zone:"ret"});
+  wire(g,[[410,1002],[410,918]],"dc",{thin:1,zone:"ret"});
+  wire(g,[[480,1002],[480,918]],"dc",{thin:1,zone:"ret"});
+  wire(g,[[552,1002],[552,918]],"dc",{thin:1,zone:"ret"});
+  [845,985].forEach(function(x){
+    var fz=x===845?"f211":"f212";
+    wire(g,[[x,P],[x,1028]],"dc",{zone:fz});
+    wire(g,[[x,1028],[x,1086]],"dc",{thin:1,dash:1,noflow:1,zone:fz});
+  });
+  wire(g,[[705,1066],[1020,1066]],"dc",{thin:1,dash:1,zone:"fout"});
+  wire(g,[[705,1086],[1020,1086]],"dc",{thin:1,dash:1,zone:"fout"});
+  wire(g,[[410,1048],[410,1094]],"dc",{thin:1,dash:1,noflow:1});
+  wire(g,[[480,1048],[480,1094]],"dc",{thin:1,dash:1,noflow:1});
+  el("line",{x1:240,y1:978,x2:1140,y2:978,stroke:"#55645b","stroke-width":1.2},g);
+  /* ---------- 可点选设备 ---------- */
+  var gb;
+  gb=hit("bus35",30,290,625,20); gb=hit("bus35",845,290,325,20);
+  gb=hit("dcbus",170,831,850,42);
+  /* 1号进线 */
+  gb=hit("in1",112,56,110,234);
+  el("polygon",{points:"143,68 157,68 150,48",fill:R},gb);
+  /* 电缆标识：三根斜线（按原图） */
+  L(gb,143,76,157,69,R,2); L(gb,143,86,157,79,R,2); L(gb,143,96,157,89,R,2);
+  ctG(gb,150,120,R); capB(gb,150,168,R);
+  brkD(gb,150,205,R,"101"); swD(gb,150,240,R,"1011"); gndR(gb,150,264,R,"1011E");
+  /* Ar1（向上接母线） */
+  gb=hit("ar1",232,168,66,124);
+  cup(gb,255,246,R); el("rect",{x:249,y:198,width:12,height:36,fill:"#101613",stroke:R,"stroke-width":2.2},gb);
+  gndTop(gb,255,190);
+  /* PT1（按原图：插拔断口断开——母线侧导线只接到 ∩ 形插座拱顶，插座与下方实心插头之间留间隙不相连，插头下方导线才接压变） */
+  gb=hit("pt1",104,308,92,140);
+  domeF(gb,150,330,34,19,R);
+  el("rect",{x:144,y:341,width:12,height:24,fill:R},gb);
+  L(gb,150,365,150,379,R,3);
+  CIR(gb,150,392,13,R); CIR(gb,137,414,13,R); CIR(gb,163,414,13,R);
+  txt(gb,150,396,"Y","sm"); txt(gb,137,418,"Y","sm"); openDelta(gb,163,414,R);
+  /* 母联 110（分段开关间隔拉宽重排：左右两腿 655 / 845，桥位上移至 y=95；
+     110 断路器在左腿上部，1101 / 1102 两把隔离开关对齐在下部，
+     1101E / 1102E 接地刀对称布置在同一高度，标签各归一侧不再叠压） */
+  gb=hit("coupler",615,80,270,212);
+  gndR(gb,655,274,R,"1101E"); swD(gb,655,248,R,"1101"); brkD(gb,655,195,R,"110"); capB(gb,655,144,R);
+  /* 电流互感器（按原图改）：三只并列装在左腿导线处——导线左右各一只、导线穿过中间一只，不再全压在母联桥横线上 */
+  [-22,0,22].forEach(function(dx){ CIR(gb,655+dx,118,7,R); });
+  L(gb,633,109,633,127,R,2); L(gb,655,109,655,127,R,2); L(gb,677,109,677,127,R,2);
+  txt(gb,690,122,"CT","sm dim","start");
+  swD(gb,845,248,R,"1102"); gndR(gb,845,274,R,"1102E");
+  /* 2号进线 */
+  gb=hit("in2",1002,56,110,234);
+  el("polygon",{points:"1033,68 1047,68 1040,48",fill:R},gb);
+  L(gb,1033,76,1047,69,R,2); L(gb,1033,86,1047,79,R,2); L(gb,1033,96,1047,89,R,2);
+  ctG(gb,1040,120,R); capB(gb,1040,168,R);
+  brkD(gb,1040,205,R,"102"); swD(gb,1040,240,R,"1021"); gndR(gb,1040,264,R,"1021E");
+  /* Ar2 / PT2 */
+  gb=hit("ar2",917,168,66,124);
+  cup(gb,940,246,R); el("rect",{x:934,y:198,width:12,height:36,fill:"#101613",stroke:R,"stroke-width":2.2},gb);
+  gndTop(gb,940,190);
+  gb=hit("pt2",994,308,92,140);
+  domeF(gb,1040,330,34,19,R);
+  el("rect",{x:1034,y:341,width:12,height:24,fill:R},gb);
+  L(gb,1040,365,1040,379,R,3);
+  CIR(gb,1040,392,13,R); CIR(gb,1027,414,13,R); CIR(gb,1053,414,13,R);
+  txt(gb,1040,396,"Y","sm"); txt(gb,1027,418,"Y","sm"); openDelta(gb,1053,414,R);
+  /* 两组整流机组 */
+  function chain(x,isoId,ctId,trId,rtId,dcId,swIso,swBrk,swGnd){
+    var b=hit(isoId,x-42,304,122,140);
+    gndR(b,x,336,R,swGnd); swD(b,x,372,R,swIso); brkD(b,x,416,R,swBrk); DOT(b,x,438,R); capB(b,x,438,R);
+    b=hit(ctId,x-64,446,128,94);
+    ctG(b,x,464,R); L(b,x-58,506,x-20,506,R,2.2); gndAt(b,x-58,516); fuseH(b,x,506,R); triD(b,x,490,R); triU(b,x,524,R);
+    b=hit(trId,x-42,540,120,62);
+    CIR(b,x,552,17,R); CIR(b,x-17,582,17,R); CIR(b,x+17,582,17,R);
+    txt(b,x,557,"△","sm"); txt(b,x-17,587,"Y","sm"); txt(b,x+17,587,"△","sm");
+    triD(b,x-18,618,R); triD(b,x+18,618,R);
+    b=hit(rtId,x-50,632,148,80);
+    el("rect",{x:x-42,y:640,width:84,height:65,fill:"#101613",stroke:RD,"stroke-width":2.4},b);
+    txt(b,x-20,668,"～",""); L(b,x-24,694,x+24,652,RD,2.2); L(b,x+2,688,x+26,688,RD,2.2);
+    b=hit(dcId,x-66,712,132,120);
+    triD(b,x-30,724,O); triD(b,x+30,724,O);
+    L(b,x-30,758,x+30,758,O,2.2);
+    el("rect",{x:x-27,y:752,width:30,height:12,fill:"#101613",stroke:O,"stroke-width":2},b); L(b,x-19,758,x+11,758,O,2);
+    el("polygon",{points:(x-18)+",753 "+(x-18)+",763 "+(x-8)+",758",fill:"none",stroke:O,"stroke-width":2},b);
+    el("polygon",{points:(x+8)+",752 "+(x+8)+",764 "+(x+19)+",758",fill:"none",stroke:O,"stroke-width":2},b);
+    el("polygon",{points:(x+30)+",752 "+(x+30)+",764 "+(x+19)+",758",fill:"none",stroke:O,"stroke-width":2},b);
+    fuseV(b,x-30,782,O); fuseV(b,x+30,782,O);
+    if(dcId==="dcsw1"){ mSw(b,x-30,806,O,-1,"2011"); mSw(b,x+30,806,O,1,"2013"); }
+    else{ mSw(b,x-30,806,O,-1,"2012"); mSw(b,x+30,806,O,1,"2014"); }
+  }
+  chain(440,"iso121","ctf1","tr1","rt1","dcsw1","1211","121","1211E");
+  chain(610,"iso123","ctf2","tr2","rt2","dcsw2","1231","123","1231E");
+  /* 直流避雷器 */
+  gb=hit("dcarr",172,852,50,96);
+  L(gb,195,865,195,882,O,2.4); el("rect",{x:189,y:882,width:12,height:26,fill:"#101613",stroke:O,"stroke-width":2.2},gb); gndAt(gb,195,918);
+  /* 回流支路 */
+  gb=hit("retmain",300,876,300,124); fuseV(gb,420,890,O);
+  gb=hit("volt",244,852,104,66); CIR(gb,295,898,15,O); txt(gb,295,903,"V","");
+  gb=hit("ovpd",308,912,88,70);
+  triD(gb,340,929,O); triD(gb,364,929,O);
+  el("rect",{x:318,y:936,width:68,height:26,"class":"box"},gb); txt(gb,352,954,"OVPD","sm"); gndAt(gb,352,972);
+  gb=hit("retup",368,990,84,126);
+  fuseV(gb,410,938,O); triD(gb,410,958,O); triU(gb,410,988,O);
+  el("rect",{x:376,y:1002,width:68,height:46,"class":"box"},gb); txt(gb,410,1022,"上行","sm"); txt(gb,410,1040,"回流箱","sm");
+  el("polygon",{points:"404,1094 416,1094 410,1106",fill:O},gb);
+  gb=hit("retdn",438,990,84,126);
+  fuseV(gb,480,938,O); triD(gb,480,958,O); triU(gb,480,988,O);
+  el("rect",{x:446,y:1002,width:68,height:46,"class":"box"},gb); txt(gb,480,1022,"下行","sm"); txt(gb,480,1040,"回流箱","sm");
+  el("polygon",{points:"474,1094 486,1094 480,1106",fill:O},gb);
+  gb=hit("drain",510,990,84,62);
+  triD(gb,552,958,O); triU(gb,552,988,O);
+  el("rect",{x:518,y:1002,width:68,height:46,"class":"box"},gb); txt(gb,552,1030,"排流柜","sm");
+  /* 馈线 211 / 212 */
+  function feeder(x,id){
+    var b=hit(id,x-36,838,96,258);
+    var brk=id==="f211"?"211":"212", iso=id==="f211"?"2111":"2121", gnd=id==="f211"?"2112":"2122";
+    /* 按原图放大图重排（上→下）：一对半括弧扩着断路器——上括弧 ∩ 朝下扣住上插头、下括弧 ∪ 朝上托住下插头 → 211/212 断路器（刀片＋×，下移避开负母线）→ 熔断器 → 电缆头三角对（▽/△，收在分界线之上）→ 2111/2121（圈M）→ 2112/2122 接地 */
+    brkTop(b,x,877,O); el("rect",{x:x-3,y:869,width:6,height:8,fill:O},b);
+    brkD(b,x,898,O,brk);
+    el("rect",{x:x-3,y:910,width:6,height:8,fill:O},b); brkBot(b,x,918,O);
+    fuseV(b,x,941,O); bowV(b,x,963,O);
+    mSw(b,x,1010,O,1,iso); gndR(b,x,1056,O,gnd);
+    DOT(b,x,1066,O); DOT(b,x,1086,O);
+  }
+  feeder(845,"f211"); feeder(985,"f212");
+  /* 母线连接点 */
+  [[150,R],[255,R],[440,R],[610,R],[940,R],[1040,R]].forEach(function(d){DOT(g,d[0],BUS,d[1]);});
+  [[410,P],[470,N],[580,P],[640,N],[845,P],[915,P],[985,P]].forEach(function(d){DOT(g,d[0],d[1],O);});
+  L(g,1006,832,1018,848,O,2.4); L(g,1006,857,1018,873,O,2.4);
+  /* ---------- 标注 ---------- */
+  txt(g,168,40,"35kV","lg c35","start"); txt(g,168,64,"1号进线","c35","start");
+  txt(g,1058,40,"35kV","lg c35","start"); txt(g,1058,64,"2号进线","c35","start");
+  txt(g,28,284,"AC35kV Ⅰ段母线","sm c35","start");
+  txt(g,1172,284,"AC35kV Ⅱ段母线","sm c35","end");
+  txt(g,750,72,"母联 110","sm dim");
+  txt(g,172,210,"101","sm","start"); txt(g,172,244,"1011","sm","start"); txt(g,172,272,"1011E","sm dim","start");
+  txt(g,1062,210,"102","sm","start"); txt(g,1062,244,"1021","sm","start"); txt(g,1062,272,"1021E","sm dim","start");
+  txt(g,677,200,"110","sm","start"); txt(g,677,252,"1101","sm","start"); txt(g,683,282,"1101E","sm dim","start");
+  txt(g,823,252,"1102","sm","end"); txt(g,875,282,"1102E","sm dim","start");
+  txt(g,272,220,"Ar1","sm","start"); txt(g,957,220,"Ar2","sm","start");
+  txt(g,104,410,"PT1","","end"); txt(g,996,410,"PT2","","end");
+  txt(g,464,376,"1211","sm","start"); txt(g,470,344,"1211E","sm dim","start"); txt(g,464,420,"121","sm","start");
+  txt(g,634,376,"1231","sm","start"); txt(g,640,344,"1231E","sm dim","start"); txt(g,634,420,"123","sm","start");
+  txt(g,492,568,"Tr1","","start"); txt(g,662,568,"Tr2","","start");
+  txt(g,492,678,"RT1","crt","start"); txt(g,662,678,"RT2","crt","start");
+  txt(g,368,826,"2011","sm cdc","end"); txt(g,508,826,"2013","sm cdc","start");
+  txt(g,576,826,"2012","sm cdc","end"); txt(g,682,826,"2014","sm cdc","start");
+  txt(g,1032,836,"+","cdc","start"); txt(g,1032,872,"−","cdc","start"); txt(g,1058,858,"DC1500V","cdc","start");
+  txt(g,815,896,"211","sm cdc","end"); txt(g,955,896,"212","sm cdc","end");
+  txt(g,1132,962,"变电所","sm dim","end"); txt(g,1132,1002,"其他专业","sm dim","end");
+  txt(g,815,1014,"2111","sm","end"); txt(g,875,1076,"2112","sm dim","start");
+  txt(g,955,1014,"2121","sm","end"); txt(g,1015,1076,"2122","sm dim","start");
+  txt(g,700,1072,"中国博览会 北站","sm","end");
+  el("line",{x1:592,y1:1078,x2:700,y2:1078,stroke:GY,"stroke-width":1.2},g);
+  txt(g,1032,1062,"正线下行","sm cdc","start"); txt(g,1032,1090,"正线上行","sm cdc","start");
+  txt(g,1032,1118,"线路终点 →","sm dim","start");
+  txt(g,410,1128,"上行回流轨","sm cdc"); txt(g,480,1128,"下行回流轨","sm cdc");
+  document.getElementById("fig1").appendChild(s);
+})();
+</script>
+<script>
+"use strict";
+/* ================= 图2 降压变电所（按图1 牵引变电所制图标准重绘：符号、线宽、间距与图1一模一样） ================= */
+(function(){
+  var s=newSVG(1240,1000,"图2 降压变电所一次系统图"), g=s;
+  var R="var(--v35)", G="var(--v400)", GY="#9fb3a6";
+  var BUS=340, LVB=800; /* 35kV母线 / 0.4kV母线 */
+  /* ---- 与图1完全相同的符号函数 ---- */
+  function L(p,x1,y1,x2,y2,c,w){return el("line",{x1:x1,y1:y1,x2:x2,y2:y2,stroke:c,"stroke-width":w||2.4,"stroke-linecap":"round"},p);}
+  function CIR(p,x,y,r,c){el("circle",{cx:x,cy:y,r:r,fill:"#101613",stroke:c,"stroke-width":2.2},p);}
+  function DOT(p,x,y,c){el("circle",{cx:x,cy:y,r:3.6,fill:c},p);}
+  function swD(p,x,y,c,swId){var q=p;if(swId){q=el("g",{"class":"sw","data-sw":swId},p);}el("circle",{cx:x,cy:y-14,r:2.3,fill:"#fff"},q);el("circle",{cx:x,cy:y+14,r:2.3,fill:"#fff"},q);var bl=L(q,x,y+14,x,y-14,c);bl.setAttribute("class","blade-el");if(swId)pill(q,x-20,y-16);return q;}
+  function brkD(p,x,y,c,swId){var q=swD(p,x,y,c,swId);var a=L(q,x-6,y+8,x+6,y+20,c,2.2);a.setAttribute("class","xm-el");var b=L(q,x-6,y+20,x+6,y+8,c,2.2);b.setAttribute("class","xm-el");return q;}
+  function brkH(p,x,y,c,swId){var q=el("g",{"class":"sw","data-sw":swId},p);el("circle",{cx:x-14,cy:y,r:2.3,fill:"#fff"},q);el("circle",{cx:x+14,cy:y,r:2.3,fill:"#fff"},q);var bl=L(q,x-14,y,x+14,y,c);bl.setAttribute("class","blade-el");var a=L(q,x+8,y-6,x+20,y+6,c,2.2);a.setAttribute("class","xm-el");var b=L(q,x+8,y+6,x+20,y-6,c,2.2);b.setAttribute("class","xm-el");pill(q,x-20,y-16);return q;}
+  /* 0.4kV 互感器（按原图符号）：单圆、竖线穿过圆心、每只右上带 # 标记，横排三只，导线穿过中间一只；extra 时最左一列按原图（301 / 302）上下叠两只、竖线贯通 */
+  function ctRow(p,x,y,c,extra){
+    [-22,0,22].forEach(function(dx,i){
+      L(p,x+dx,(extra&&i===0)?y-27:y-11,x+dx,y+11,c,2);
+      CIR(p,x+dx,y,7,c);
+      var h=txt(p,x+dx+9,y-2,"#","sm","start"); h.setAttribute("font-size","9");
+      if(extra&&i===0){ CIR(p,x+dx,y-16,7,c); var h2=txt(p,x+dx+9,y-18,"#","sm","start"); h2.setAttribute("font-size","9"); }
+    });
+  }
+  function domeA(p,x,y,c){el("path",{d:"M "+(x-8)+" "+y+" A 8 8 0 0 1 "+(x+8)+" "+y,fill:"none",stroke:c,"stroke-width":2.4},p);}
+  /* 手车式断路器（按原图 301/302/303 与低压出线）：上 ∩ 形插头座、下 ∪ 形插头座扩着中间的刀片＋×断路器 */
+  function brkCart(p,x,y,c,swId){domeA(p,x,y-26,c);cup(p,x,y+26,c);return brkD(p,x,y,c,swId);}
+  function gndAt(p,x,y){L(p,x,y-8,x,y-2,GY,2);L(p,x-9,y-2,x+9,y-2,GY,2);L(p,x-6,y+3,x+6,y+3,GY,2);L(p,x-3,y+8,x+3,y+8,GY,2);}
+  function gndTop(p,x,y){L(p,x,y,x,y+8,GY,2);L(p,x-9,y,x+9,y,GY,2);L(p,x-6,y-5,x+6,y-5,GY,2);L(p,x-3,y-10,x+3,y-10,GY,2);}
+  function gndR(p,x,y,c,swId){var q=p;if(swId){q=el("g",{"class":"sw open","data-sw":swId},p);}L(q,x,y,x+14,y,c,2.2);gndAt(q,x+14,y+10);if(swId)pill(q,x-28,y-12);return q;}
+  function gndL(p,x,y,c,swId,far){var q=p;if(swId){q=el("g",{"class":"sw open","data-sw":swId},p);}L(q,x,y,x-14,y,c,2.2);gndAt(q,x-14,y+10);if(swId)pill(q,far?x-48:x-38,y+22);return q;}
+  function ctG(p,x,y,c){[-16,0,16].forEach(function(dx){[-11,11].forEach(function(dy){CIR(p,x+dx,y+dy,6,c);});});L(p,x-24,y-17,x-24,y+17,c,2);L(p,x+24,y-17,x+24,y+17,c,2);}
+  function domeF(p,cx,top,w,h,c){el("polyline",{points:pts([[cx-w/2,top+h],[cx-w/2+3,top+h*0.55],[cx-w*0.30,top+4],[cx-w*0.13,top],[cx+w*0.13,top],[cx+w*0.30,top+4],[cx+w/2-3,top+h*0.55],[cx+w/2,top+h]]),fill:"none",stroke:c,"stroke-width":2.2,"stroke-linejoin":"round","stroke-linecap":"round"},p);}
+  function capB(p,x,y,c){L(p,x,y,x+52,y,c);L(p,x+52,y,x+52,y+10,c);L(p,x+40,y+10,x+64,y+10,c,3);L(p,x+40,y+17,x+64,y+17,c,3);L(p,x+52,y+17,x+52,y+26,c);domeF(p,x+52,y+26,28,15,c);}
+  function cup(p,x,y,c){el("path",{d:"M "+(x-8)+" "+y+" A 8 8 0 0 0 "+(x+8)+" "+y,fill:"none",stroke:c,"stroke-width":2.4},p);}
+  function openDelta(p,cx,cy,c){L(p,cx,cy-6,cx-6,cy+5,c,1.8);L(p,cx-6,cy+5,cx+7,cy+5,c,1.8);L(p,cx,cy-6,cx+4,cy+1,c,1.8);}
+  /* ---------- 导线（先画线，方向即供电方向） ---------- */
+  /* 35kV 母线按原图：一条线、中间在母联处断开——Ⅰ段止于母联左腿 540、Ⅱ段起于母联右腿 700，两段之间不画母线，唯一通道是上方的母联桥（与图1同一画法） */
+  wire(g,[[60,BUS],[540,BUS]],"35",{bus:1,zone:"bus1"});
+  wire(g,[[1180,BUS],[700,BUS]],"35",{bus:1,zone:"bus2"});
+  wire(g,[[540,BUS],[540,135],[700,135],[700,BUS]],"35",{zone:"cpl"});
+  /* ---------- 四个间隔：101进线 / 103出线 / 104出线 / 102进线（与图1进线间隔同构：电缆头→互感器组→容性带电显示器→断路器→隔离开关→接地开关→母线） ---------- */
+  function bay(x,num,iso,kind,zone,flip){
+    txt(g,x+18,40,"35kV","lg c35","start"); txt(g,x+18,64,kind,"c35","start");
+    wire(g,[[x,70],[x,BUS]],"35",{zone:zone});
+    if(kind.indexOf("进线")>=0){
+      el("polygon",{points:(x-7)+",70 "+(x+7)+",70 "+x+",50",fill:R},g);
+      /* 电缆标识：三根斜线（按原图，进线、出线一致） */
+      L(g,x-7,80,x+7,73,R,2); L(g,x-7,90,x+7,83,R,2); L(g,x-7,100,x+7,93,R,2);
+    } else {
+      el("polygon",{points:(x-7)+",50 "+(x+7)+",50 "+x+",70",fill:R},g);
+      L(g,x-7,80,x+7,73,R,2); L(g,x-7,90,x+7,83,R,2); L(g,x-7,100,x+7,93,R,2);
+    }
+    ctG(g,x,140,R); capB(g,x,190,R);
+    brkD(g,x,235,R,num); swD(g,x,285,R,iso);
+    if(flip){
+      /* 最右间隔（102）：编号与接地开关改画在左侧——右侧的编号、接地符号原来正压在「AC35kV Ⅱ段母线」标注上 */
+      var q=el("g",{"class":"sw open","data-sw":iso+"e"},g);
+      L(q,x,312,x-14,312,R,2.2); gndAt(q,x-14,322); pill(q,x-30,298);
+      txt(g,x-22,240,num,"sm","end"); txt(g,x-22,289,iso,"sm","end"); txt(g,x-30,320,iso+"e","sm dim","end");
+    } else {
+      gndR(g,x,312,R,iso+"e");
+      txt(g,x+22,240,num,"sm","start"); txt(g,x+22,289,iso,"sm","start"); txt(g,x+30,320,iso+"e","sm dim","start");
+    }
+  }
+  bay(140,"101","1011","1号进线","z_in1");
+  bay(330,"103","1031","1号出线","z_out1");
+  bay(910,"104","1041","2号出线","z_out2");
+  bay(1100,"102","1021","2号进线","z_in2",true);
+  /* ---------- PT（与图1相同：插拔断口断开——∩形插座与实心插头留间隙不相连，下接 Y/Y/开口△ 三圆） ---------- */
+  function ptDisc(x,label,zone){
+    wire(g,[[x,BUS],[x,372]],"35",{noflow:1,thin:1,zone:zone});
+    domeF(g,x,372,34,19,R);
+    el("rect",{x:x-6,y:383,width:12,height:24,fill:R},g);
+    L(g,x,407,x,421,R,3);
+    CIR(g,x,434,13,R); CIR(g,x-13,456,13,R); CIR(g,x+13,456,13,R);
+    txt(g,x,438,"Y","sm"); txt(g,x-13,460,"Y","sm"); openDelta(g,x+13,456,R);
+    txt(g,x-46,452,label,"","end");
+  }
+  ptDisc(140,"PT1","bus1");
+  ptDisc(1100,"PT2","bus2");
+  /* ---------- 避雷器（与图1相同：∪形杯口→矩形本体→顶部接地，接地符号最宽横线贴本体、向上逐级变窄） ---------- */
+  function arr(x,label,zone){
+    wire(g,[[x,BUS],[x,268]],"35",{noflow:1,thin:1,zone:zone});
+    cup(g,x,268,R); el("rect",{x:x-6,y:220,width:12,height:36,fill:"#101613",stroke:R,"stroke-width":2.2},g);
+    gndTop(g,x,212);
+    txt(g,x+17,244,label,"sm","start");
+  }
+  arr(425,"Ar1","bus1"); arr(815,"Ar2","bus2");
+  /* ---------- 母联 110（按图1牵引变电所母联的宽松排法重排：左右两腿 540 / 700 拉开到与图1同样的间距，桥位上移至 y=135；CT 三只并列装在左腿导线处——导线左右各一只、导线穿过中间一只；左腿自上而下容性带电显示器、110、1101、1101e 逐级拉开，右腿 1102、1102e 与左腿对齐，编号各归一侧不再叠压） ---------- */
+  [-22,0,22].forEach(function(dx){ CIR(g,540+dx,158,7,R); });
+  L(g,518,149,518,167,R,2); L(g,540,149,540,167,R,2); L(g,562,149,562,167,R,2);
+  txt(g,575,162,"CT","sm dim","start");
+  capB(g,540,184,R);
+  brkD(g,540,235,R,"110"); swD(g,540,288,R,"1101"); gndR(g,540,314,R,"1101e");
+  swD(g,700,288,R,"1102"); gndR(g,700,314,R,"1102e");
+  txt(g,620,110,"母联 110","sm dim");
+  txt(g,562,240,"110","sm","start"); txt(g,562,292,"1101","sm","start"); txt(g,570,322,"1101e","sm dim","start");
+  txt(g,678,292,"1102","sm","end"); txt(g,730,322,"1102e","sm dim","start");
+  /* ---------- 配电变压器馈线 111 / 112（与图1馈出间隔同构：接地刀在上→隔离开关→断路器→容性带电显示器→互感器组→变压器→低压断路器→低压互感器组） ---------- */
+  [[520,"1111","1111e","111","Tp1","301","tp1","lv1in"],[720,"1121","1121e","112","Tp2","302","tp2","lv2in"]].forEach(function(f){
+    var x=f[0];
+    wire(g,[[x,BUS],[x,593]],"35",{zone:f[6]});
+    /* 间距拉开重排：接地开关 380 → 隔离开关 424 → 断路器 476 → 容性带电显示器 506 → 互感器组 548 → 变压器 610/634，逐级留出空档；
+       接地开关下移到离母线 40 处，分/合圆标右上的锁标不再压到母线，接地符号与编号也留出间距；
+       接地开关画在导线右侧（与进线间隔 1011e、图1 的 1211E/1231E 同一画法），左侧只留圆标与锁标，不再叠压 */
+    gndR(g,x,380,R,f[2]); swD(g,x,424,R,f[1]); brkD(g,x,476,R,f[3]); DOT(g,x,506,R); capB(g,x,506,R);
+    ctG(g,x,548,R);
+    CIR(g,x,610,17,R); CIR(g,x,634,17,G);
+    txt(g,x,615,"△","sm"); txt(g,x,639,"Y","sm");
+    /* Y 绕组中性点引出接地（按原图）：自下圆右侧水平引出，再向下接接地符号 */
+    L(g,x+17,634,x+46,634,G,2.2); L(g,x+46,634,x+46,646,G,2.2); gndAt(g,x+46,654);
+    txt(g,x+26,615,f[4],"","start"); txt(g,x+26,631,"配电变压器","sm dim","start");
+    txt(g,x+22,428,f[1],"sm","start"); txt(g,x+30,388,f[2],"sm dim","start"); txt(g,x+22,481,f[3],"sm","start");
+    wire(g,[[x,651],[x,LVB]],"400",{zone:f[7]});
+    brkCart(g,x,690,G,f[5]); ctRow(g,x,748,G,true);
+    txt(g,x+22,695,f[5],"sm","start");
+  });
+  /* ---------- 0.4kV 母线与母联 303（按原图：303 不横置在母线上，而是竖置在母线桥左腿——桥自Ⅰ段母线升起、顶部横连、再落到Ⅱ段母线，303 与 301/302 同为手车式断路器） ---------- */
+  wire(g,[[240,LVB],[595,LVB]],"400",{bus:1,zone:"lvbus1"});
+  wire(g,[[685,LVB],[1000,LVB]],"400",{bus:1,zone:"lvbus2"});
+  wire(g,[[595,LVB],[595,668],[685,668],[685,LVB]],"400",{zone:"lv303"});
+  txt(g,240,LVB-16,"AC0.4kV Ⅰ段","sm c400","start");
+  txt(g,1000,LVB-16,"AC0.4kV Ⅱ段","sm c400","end");
+  /* 母线两端延续斜线标记（与原图一致） */
+  [0,1,2].forEach(function(i){ L(g,246+i*9,LVB-8,240+i*9,LVB+8,G,2); L(g,994-i*9,LVB-8,1000-i*9,LVB+8,G,2); });
+  brkCart(g,595,734,G,"303");
+  ctRow(g,595,778,G);
+  txt(g,617,739,"303","");
+  DOT(g,595,LVB,G); DOT(g,685,LVB,G);
+  /* ---------- 低压出线（按原图：与 301 同构——手车式断路器→横排三只互感器→电缆头箭头） ---------- */
+  [320,520,720,920].forEach(function(x){
+    wire(g,[[x,LVB],[x,922]],"400",{zone:"lvo"+x});
+    brkCart(g,x,852,G,"LV"+x);
+    ctRow(g,x,902,G);
+    el("polygon",{points:(x-7)+",922 "+(x+7)+",922 "+x+",942",fill:G},g);
+  });
+  txt(g,620,872,"· · ·","lg dim");
+  txt(g,620,978,"0.4kV 出线至各低压负荷","sm c400");
+  /* ---------- 母线连接点与母线标注 ---------- */
+  [140,330,425,520,540,700,720,815,910,1100].forEach(function(x){ DOT(g,x,BUS,R); });
+  [320,520,720,920].forEach(function(x){ DOT(g,x,LVB,G); });
+  txt(g,28,BUS-16,"AC35kV Ⅰ段母线","sm c35","start");
+  txt(g,1212,BUS-16,"AC35kV Ⅱ段母线","sm c35","end");
+  document.getElementById("fig2").appendChild(s);
+})();
+
+/* ================= 交互：选项卡 / 播放 / 流速 / 下载 ================= */
+var board=document.getElementById("board");
+document.querySelectorAll(".tab").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll(".tab").forEach(function(t){t.setAttribute("aria-selected","false");});
+    b.setAttribute("aria-selected","true");
+    document.querySelectorAll(".fig").forEach(function(f){f.classList.remove("on");});
+    document.getElementById(b.dataset.fig).classList.add("on");
+  });
+});
+/* ================= 开关 / 闸刀分合 ================= */
+function swEl(figId,swId){ return document.querySelector('#'+figId+' [data-sw="'+swId+'"]'); }
+function isClosed(figId,swId){ var e=swEl(figId,swId); return e? !e.classList.contains("open") : true; }
+function isOpenSw(figId,swId){ var e=swEl(figId,swId); return e? e.classList.contains("open") : false; }
+function syncPill(e){
+  var t=e.querySelector(".pill-txt"); if(!t) return;
+  t.textContent=e.classList.contains("open")?"分":"合";
+}
+function applyLive(figId,map){
+  document.querySelectorAll("#"+figId+" [data-zone]").forEach(function(n){
+    var z=n.getAttribute("data-zone");
+    if(z in map) n.classList.toggle("dead",!map[z]);
+  });
+}
+function live1(){
+  var c=function(id){return isClosed("fig1",id);}, o=function(id){return isOpenSw("fig1",id);};
+  var in1=c("101")&&c("1011")&&o("1011E"), in2=c("102")&&c("1021")&&o("1021E");
+  var cpl=c("110")&&c("1101")&&c("1102")&&o("1101E")&&o("1102E");
+  var bus1=in1, bus2=in2, i;
+  for(i=0;i<3;i++){ bus1=in1||(cpl&&bus2); bus2=in2||(cpl&&bus1); }
+  var feed1=bus1&&c("1211")&&c("121")&&o("1211E"), feed2=bus1&&c("1231")&&c("123")&&o("1231E");
+  var d1p=feed1&&c("2011"), d1n=feed1&&c("2013"), d2p=feed2&&c("2012"), d2n=feed2&&c("2014");
+  var dbP=d1p||d2p, dbN=d1n||d2n;
+  var f211=dbP&&c("211")&&c("2111"), f212=dbP&&c("212")&&c("2121");
+  return {in1:in1,in2:in2,bus1:bus1,bus2:bus2,coupler:cpl&&(bus1||bus2),
+    feed1:feed1,feed2:feed2,dcd1p:d1p,dcd1n:d1n,dcd2p:d2p,dcd2n:d2n,
+    dcbusP:dbP,dcbusN:dbN,ret:dbN,f211:f211,f212:f212,fout:f211||f212};
+}
+function live2(){
+  var c=function(id){return isClosed("fig2",id);}, o=function(id){return isOpenSw("fig2",id);};
+  var in1=c("101")&&c("1011")&&o("1011e"), in2=c("102")&&c("1021")&&o("1021e");
+  /* 母线按原图分Ⅰ/Ⅱ两段、中间只经母联相连（与图1同一逻辑）：每段可由本段进线供电，也可经母联由另一段反送 */
+  var cplOk=c("110")&&c("1101")&&c("1102")&&o("1101e")&&o("1102e");
+  var bus1=in1, bus2=in2, i;
+  for(i=0;i<3;i++){ bus1=in1||(cplOk&&bus2); bus2=in2||(cplOk&&bus1); }
+  var cpl=cplOk&&(bus1||bus2);
+  var tp1=bus1&&c("1111")&&c("111")&&o("1111e"), tp2=bus2&&c("1121")&&c("112")&&o("1121e");
+  var lv1=tp1&&c("301"), lv2=tp2&&c("302"), b1=lv1, b2=lv2;
+  for(i=0;i<3;i++){ b1=lv1||(c("303")&&b2); b2=lv2||(c("303")&&b1); }
+  return {z_in1:in1,z_in2:in2,bus1:bus1,bus2:bus2,cpl:cpl,
+    z_out1:bus1&&c("103")&&c("1031")&&o("1031e"),z_out2:bus2&&c("104")&&c("1041")&&o("1041e"),
+    tp1:tp1,tp2:tp2,lv1in:lv1,lv2in:lv2,lvbus1:b1,lvbus2:b2,lv303:c("303")&&(b1||b2),
+    "lvo320":b1&&c("LV320"),"lvo520":b1&&c("LV520"),"lvo720":b2&&c("LV720"),"lvo920":b2&&c("LV920")};
+}
+var LIVEFN={fig1:live1,fig2:live2};
+function refreshLive(figId){ applyLive(figId,LIVEFN[figId]()); }
+var SWNAMES={fig1:"图1",fig2:"图2"};
+function curFig(){ var f=document.querySelector(".fig.on"); return f?f.id:"fig1"; }
+var GNDSW=["1011E","1021E","1101E","1102E","1211E","1231E","2112","2122","1011e","1031e","1041e","1021e","1101e","1102e","1111e","1121e"];
+function updateSwStat(){
+  var id=curFig();
+  /* 接地开关默认分闸，单独统计被合上的；其余统计被分开的运行开关 */
+  var runOpen=[], gndClosed=[];
+  document.querySelectorAll("#"+id+" .sw").forEach(function(e){
+    var sw=e.getAttribute("data-sw"), isGnd=GNDSW.indexOf(sw)>=0;
+    if(isGnd){ if(!e.classList.contains("open")) gndClosed.push(sw); }
+    else if(e.classList.contains("open")) runOpen.push(sw);
+  });
+  var parts=[];
+  if(runOpen.length) parts.push("分闸："+runOpen.join("、"));
+  if(gndClosed.length) parts.push("接地合上："+gndClosed.join("、"));
+  document.getElementById("swStat").textContent=SWNAMES[id]+"："+(parts.length?parts.join(" · "):"全部开关合闸（接地开关分闸）");
+}
+/* ================= 闭锁逻辑（五防） =================
+   DS_GUARD: 隔离开关 -> 必须先分开的断路器
+   CB_REQ_DS: 断路器合闸 -> 必须已合上的隔离开关
+   CB_BLOCK_ES: 断路器合闸 -> 必须已分开的接地开关
+   ES_GUARD: 接地开关合闸 -> {cb 必须分, ds 必须分}
+   DS_BLOCK_ES: 隔离开关合闸 -> 必须已分开的接地开关 */
+var DS_GUARD={
+ fig1:{"1011":"101","1021":"102","1101":"110","1102":"110","1211":"121","1231":"123","2011":"121","2013":"121","2012":"123","2014":"123","2111":"211","2121":"212"},
+ fig2:{"1011":"101","1031":"103","1041":"104","1021":"102","1101":"110","1102":"110","1111":"111","1121":"112"}
+};
+var CB_REQ_DS={
+ fig1:{"101":["1011"],"102":["1021"],"110":["1101","1102"],"121":["1211"],"123":["1231"],"211":["2111"],"212":["2121"]},
+ fig2:{"101":["1011"],"103":["1031"],"104":["1041"],"102":["1021"],"110":["1101","1102"],"111":["1111"],"112":["1121"]}
+};
+var CB_BLOCK_ES={
+ fig1:{"101":["1011E"],"102":["1021E"],"110":["1101E","1102E"],"121":["1211E"],"123":["1231E"],"211":["2112"],"212":["2122"]},
+ fig2:{"101":["1011e"],"103":["1031e"],"104":["1041e"],"102":["1021e"],"110":["1101e","1102e"],"111":["1111e"],"112":["1121e"]}
+};
+var ES_GUARD={
+ fig1:{"1011E":{cb:"101",ds:["1011"]},"1021E":{cb:"102",ds:["1021"]},"1101E":{cb:"110",ds:["1101"]},"1102E":{cb:"110",ds:["1102"]},"1211E":{cb:"121",ds:["1211"]},"1231E":{cb:"123",ds:["1231"]},"2112":{cb:"211",ds:["2111"]},"2122":{cb:"212",ds:["2121"]}},
+ fig2:{"1011e":{cb:"101",ds:["1011"]},"1031e":{cb:"103",ds:["1031"]},"1041e":{cb:"104",ds:["1041"]},"1021e":{cb:"102",ds:["1021"]},"1101e":{cb:"110",ds:["1101"]},"1102e":{cb:"110",ds:["1102"]},"1111e":{cb:"111",ds:["1111"]},"1121e":{cb:"112",ds:["1121"]}}
+};
+var DS_BLOCK_ES={
+ fig1:{"1011":["1011E"],"1021":["1021E"],"1101":["1101E"],"1102":["1102E"],"1211":["1211E"],"1231":["1231E"],"2111":["2112"],"2121":["2122"]},
+ fig2:{"1011":["1011e"],"1031":["1031e"],"1041":["1041e"],"1021":["1021e"],"1101":["1101e"],"1102":["1102e"],"1111":["1111e"],"1121":["1121e"]}
+};
+function lockBarMsg(html,blocked){
+  var b=document.getElementById("lockBar"); if(!b) return;
+  b.className="lockbar "+(blocked?"blocked":"ok"); b.innerHTML=html;
+}
+function checkInterlock(figId,swId){
+  var isOpenNow=isOpenSw(figId,swId);
+  var closing=isOpenNow; /* 当前分闸(open) -> 本次是合闸动作；当前合闸 -> 本次是分闸动作 */
+  var gnd=GNDSW.indexOf(swId)>=0;
+  /* 接地开关：合闸受闭锁，分闸永远允许 */
+  if(gnd){
+    if(!closing) return null;
+    var eg=(ES_GUARD[figId]||{})[swId];
+    if(eg){
+      if(eg.cb&&isClosed(figId,eg.cb)) return "闭锁：防带电合接地 — "+swId+" 不能合，断路器 "+eg.cb+" 还在合闸。正确顺序：先分 "+eg.cb+"，再分 "+(eg.ds.join("、")||"隔离开关")+"，最后合 "+swId+"。";
+      for(var i=0;i<(eg.ds||[]).length;i++){ if(isClosed(figId,eg.ds[i])) return "闭锁：防带电合接地 — "+swId+" 不能合，隔离开关 "+eg.ds[i]+" 还在合闸（回路仍带电）。请先分 "+eg.ds[i]+" 后再合 "+swId+"。"; }
+    }
+    return null;
+  }
+  var guardCb=(DS_GUARD[figId]||{})[swId];
+  if(guardCb){
+    /* 隔离开关（及直流电动隔离开关）：分、合都不能带负荷 */
+    if(isClosed(figId,guardCb)) return "闭锁：防带负荷分合隔离开关 — "+swId+" 不能操作，断路器 "+guardCb+" 还在合闸（回路带负荷）。请先分闸 "+guardCb+"，再操作 "+swId+"。";
+    if(closing){
+      var bes=(DS_BLOCK_ES[figId]||{})[swId]||[];
+      for(var j=0;j<bes.length;j++){ if(isClosed(figId,bes[j])) return "闭锁：防带接地合隔离开关 — "+swId+" 不能合，接地开关 "+bes[j]+" 还在合闸。请先分开 "+bes[j]+"，再合 "+swId+"。"; }
+    }
+    return null;
+  }
+  /* 断路器：分闸永远允许，合闸检查隔离开关已合、接地已分 */
+  var req=(CB_REQ_DS[figId]||{})[swId];
+  if(req&&closing){
+    for(var k=0;k<req.length;k++){ if(isOpenSw(figId,req[k])) return "闭锁："+swId+" 不能合闸，隔离开关 "+req[k]+" 还在分闸。正确顺序：先合 "+req[k]+"，再合断路器 "+swId+"。"; }
+    var bes2=(CB_BLOCK_ES[figId]||{})[swId]||[];
+    for(var m=0;m<bes2.length;m++){ if(isClosed(figId,bes2[m])) return "闭锁：防带接地合闸 — "+swId+" 不能合，接地开关 "+bes2[m]+" 还在合闸。请先分开 "+bes2[m]+"，再合 "+swId+"。"; }
+  }
+  return null;
+}
+function refreshLocks(){
+  document.querySelectorAll(".fig").forEach(function(fig){
+    var fid=fig.id;
+    fig.querySelectorAll(".sw").forEach(function(e){
+      var sw=e.getAttribute("data-sw");
+      var locked=!!checkInterlock(fid,sw);
+      e.classList.toggle("locked",locked);
+      var old=e.querySelector(".lock-badge");
+      if(locked&&!old){
+        var pill=e.querySelector(".pill-bg");
+        if(pill){
+          /* 锁标布局优化：小圆标（r6.5）贴在分/合圆标的右上沿，像角标一样挂着，不再横伸到刀片与编号上、也不与相邻开关的圆标叠压 */
+          var cx=parseFloat(pill.getAttribute("cx"))+11.5, cy=parseFloat(pill.getAttribute("cy"))-11.5;
+          var bg=el("g",{"class":"lock-badge"},e);
+          el("circle",{cx:cx,cy:cy,r:6.5,"class":"lock-badge-bg"},bg);
+          var t=txt(bg,cx,cy+2.5,"锁","lock-badge-txt"); t.setAttribute("class","lock-badge-txt");
+        }
+      } else if(!locked&&old){ old.remove(); }
+    });
+  });
+}
+function toggleSwitchEl(e){
+  var fig=e.closest(".fig"); var fid=fig?fig.id:"fig1"; var sw=e.getAttribute("data-sw");
+  var reason=checkInterlock(fid,sw);
+  if(reason){
+    e.classList.remove("shake"); void e.getBBox; e.classList.add("shake");
+    setTimeout(function(){e.classList.remove("shake");},400);
+    lockBarMsg("<b>⛔ "+reason+"</b>",true);
+    updateSwStat(); refreshLocks();
+    if(window.refreshTicket)window.refreshTicket();
+    return false;
+  }
+  var wasOpen=e.classList.contains("open");
+  e.classList.toggle("open"); syncPill(e);
+  if(fig) refreshLive(fid);
+  lockBarMsg("<b>✓ 操作成功：</b>"+sw+" 已"+(wasOpen?"合闸":"分闸")+"。"+(wasOpen?"":"下游已失电（线路变暗、光点停流）。"),false);
+  updateSwStat(); refreshLocks();
+  if(window.refreshTicket)window.refreshTicket();
+  return true;
+}
+document.querySelectorAll(".sw").forEach(function(e){ syncPill(e); });
+["fig1","fig2"].forEach(refreshLive);
+refreshLocks();
+updateSwStat();
+document.getElementById("resetSw").addEventListener("click",function(){
+  document.querySelectorAll(".sw").forEach(function(e){
+    var sw=e.getAttribute("data-sw");
+    var isGnd=["1011E","1021E","1101E","1102E","1211E","1231E","2112","2122","1011e","1031e","1041e","1021e","1101e","1102e","1111e","1121e"].indexOf(sw)>=0;
+    e.classList.toggle("open",isGnd); syncPill(e);
+  });
+  ["fig1","fig2"].forEach(refreshLive);
+  lockBarMsg("<b>✓ 已复位：</b>全部断路器 / 隔离开关合闸、接地开关分闸（复位为模拟复归，直接置位，不走操作顺序）。",false);
+  refreshLocks();
+  updateSwStat();
+  if(window.refreshTicket)window.refreshTicket();
+});
+["fig2"].forEach(function(fid){
+  document.getElementById(fid).addEventListener("click",function(e){
+    var t=e.target, sw=(t&&t.closest)?t.closest(".sw"):null;
+    if(sw) toggleSwitchEl(sw);
+  });
+});
+document.querySelectorAll(".tab").forEach(function(b){ b.addEventListener("click",function(){ setTimeout(updateSwStat,0); }); });
+</script>
+<script>
+"use strict";
+/* 图1 开关点击分合（图2 已有自己的委托监听） */
+document.getElementById("fig1").addEventListener("click",function(e){
+  var t=e.target, sw=(t&&t.closest)?t.closest(".sw"):null;
+  if(sw) toggleSwitchEl(sw);
+});
+/* ---------- 手机横屏 ---------- */
+var landBtn=document.getElementById("landBtn"), landOn=false;
+function landLabel(){ landBtn.textContent=landOn?"⤢ 退出横屏":"⤢ 横屏"; }
+function rotFallback(){ if(window.innerWidth<window.innerHeight) document.body.classList.add("rot"); }
+function exitLand(){
+  landOn=false; document.body.classList.remove("rot"); landLabel();
+  if(document.fullscreenElement&&document.exitFullscreen){ var p=document.exitFullscreen(); if(p&&p.catch)p.catch(function(){}); }
+}
+landBtn.addEventListener("click",function(){
+  if(landOn){ exitLand(); return; }
+  landOn=true; landLabel();
+  var root=document.documentElement;
+  if(root.requestFullscreen){
+    var p=root.requestFullscreen();
+    if(p&&p.then){
+      p.then(function(){
+        if(screen.orientation&&screen.orientation.lock){
+          var q=screen.orientation.lock("landscape");
+          if(q&&q.catch) q.catch(function(){ rotFallback(); });
+        }
+      }).catch(function(){ rotFallback(); });
+    } else { rotFallback(); }
+  } else { rotFallback(); }
+});
+window.addEventListener("orientationchange",function(){
+  setTimeout(function(){
+    if(document.body.classList.contains("rot")&&window.innerWidth>window.innerHeight){ document.body.classList.remove("rot"); landOn=false; landLabel(); }
+  },300);
+});
+</script>
+<script>
+"use strict";
+/* ================= 图1 典型倒闸操作票（与图面进线开关联动） =================
+   每步绑定图1的开关编号与目标位置：状态按图面开关实际位置判定，
+   点「执行」即调用与点图相同的 toggleSwitchEl，照样过五防闭锁；
+   直接在图上操作开关，票上步骤也会自动打勾。check 为检查项（多开关联合条件，自动核对）。 */
+var TICKETS=[
+ {name:"票一 · 1号进线停电",task:"1号进线 101 由运行转检修（Ⅰ段母线由 2 号进线经母联 110 供电）",steps:[
+   {t:"检查母联 1101、1102 隔离开关及 110 断路器均在合闸位，Ⅰ段母线可由 2 号进线经母联供电",check:["1101","1102","110"],state:"closed"},
+   {t:"分开 101 断路器",sw:"101",state:"open"},
+   {t:"分开 1011 隔离开关",sw:"1011",state:"open"},
+   {t:"合上 1011E 接地开关，1号进线转检修",sw:"1011E",state:"closed"}
+ ]},
+ {name:"票二 · 1号进线送电",task:"1号进线 101 由检修转运行",steps:[
+   {t:"分开 1011E 接地开关",sw:"1011E",state:"open"},
+   {t:"合上 1011 隔离开关",sw:"1011",state:"closed"},
+   {t:"合上 101 断路器，1号进线恢复送电",sw:"101",state:"closed"}
+ ]},
+ {name:"票三 · 2号进线停电",task:"2号进线 102 由运行转检修（Ⅱ段母线由 1 号进线经母联 110 供电）",steps:[
+   {t:"检查母联 1101、1102 隔离开关及 110 断路器均在合闸位，Ⅱ段母线可由 1 号进线经母联供电",check:["1101","1102","110"],state:"closed"},
+   {t:"分开 102 断路器",sw:"102",state:"open"},
+   {t:"分开 1021 隔离开关",sw:"1021",state:"open"},
+   {t:"合上 1021E 接地开关，2号进线转检修",sw:"1021E",state:"closed"}
+ ]},
+ {name:"票四 · 2号进线送电",task:"2号进线 102 由检修转运行",steps:[
+   {t:"分开 1021E 接地开关",sw:"1021E",state:"open"},
+   {t:"合上 1021 隔离开关",sw:"1021",state:"closed"},
+   {t:"合上 102 断路器，2号进线恢复送电",sw:"102",state:"closed"}
+ ]}
+];
+var tkIdx=0;
+function tkStateIs(id,state){ return state==="closed"? isClosed("fig1",id) : isOpenSw("fig1",id); }
+function tkStepDone(st){
+  if(st.check) return st.check.every(function(id){ return tkStateIs(id,st.state); });
+  return tkStateIs(st.sw,st.state);
+}
+function tkExec(i){
+  var st=TICKETS[tkIdx].steps[i];
+  if(!st||st.check||tkStepDone(st)) return;
+  var e=swEl("fig1",st.sw);
+  if(e) toggleSwitchEl(e); /* 成功或被闭锁拦截后，toggleSwitchEl 都会回调 refreshTicket 刷新票面 */
+}
+function refreshTicket(){
+  var tk=TICKETS[tkIdx];
+  var task=document.getElementById("tkTask");
+  task.textContent="";
+  var b=document.createElement("b"); b.textContent="操作任务："; task.appendChild(b);
+  task.appendChild(document.createTextNode(tk.task));
+  var ol=document.getElementById("tkSteps");
+  ol.textContent="";
+  var doneCount=0, curFound=false;
+  tk.steps.forEach(function(st,i){
+    var done=tkStepDone(st); if(done) doneCount++;
+    var cur=!done&&!curFound; if(cur) curFound=true;
+    var li=document.createElement("li");
+    li.className="tk-step"+(done?" done":"")+(cur?" cur":"");
+    var no=document.createElement("span"); no.className="no"; no.textContent=done?"✓":String(i+1); li.appendChild(no);
+    var tx=document.createElement("span"); tx.className="tx"; tx.textContent=st.t; li.appendChild(tx);
+    var chip=document.createElement("span"); chip.className="chip";
+    chip.textContent=done?"已完成":(st.check?"检查项 · 自动核对":(cur?"当前步":"待执行"));
+    li.appendChild(chip);
+    if(!st.check){
+      var btn=document.createElement("button");
+      btn.type="button"; btn.className="tk-exec"; btn.textContent="执行"; btn.disabled=!(cur&&!done);
+      btn.setAttribute("data-step",String(i));
+      li.appendChild(btn);
+    }
+    ol.appendChild(li);
+  });
+  var prog=document.getElementById("tkProg");
+  var all=doneCount===tk.steps.length;
+  prog.textContent=all?("✓ 本票执行完毕（"+doneCount+" / "+tk.steps.length+" 步）"):("进度 "+doneCount+" / "+tk.steps.length+" 步");
+  prog.classList.toggle("done",all);
+  document.querySelectorAll(".tk-tab").forEach(function(tb,i){ tb.setAttribute("aria-selected",i===tkIdx?"true":"false"); });
+}
+window.refreshTicket=refreshTicket;
+(function(){
+  var tabs=document.getElementById("tkTabs");
+  TICKETS.forEach(function(tk,i){
+    var b=document.createElement("button");
+    b.type="button"; b.className="tk-tab"; b.setAttribute("role","tab"); b.textContent=tk.name;
+    b.addEventListener("click",function(){ tkIdx=i; refreshTicket(); });
+    tabs.appendChild(b);
+  });
+  document.getElementById("tkSteps").addEventListener("click",function(e){
+    var btn=(e.target&&e.target.closest)?e.target.closest(".tk-exec"):null;
+    if(btn&&!btn.disabled) tkExec(parseInt(btn.getAttribute("data-step"),10));
+  });
+  /* 操作票只属于图1界面：切到图2时隐藏 */
+  function syncPanel(){
+    document.getElementById("ticketPanel").style.display=(curFig()==="fig1")?"":"none";
+  }
+  document.querySelectorAll(".tab").forEach(function(tb){ tb.addEventListener("click",function(){ setTimeout(syncPanel,0); }); });
+  syncPanel();
+  refreshTicket();
+})();
+</script>
+</body>
+</html>
