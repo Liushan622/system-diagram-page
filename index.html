@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>图1 牵引变电所 · 图2 降压变电所 · 图3 整流器 · 图4 整流变压器</title>
+<title>一次图 · 二次图 — 变电所动态图纸</title>
 <style>
   :root{
     --bg:#f4f5f2; --panel:#ffffff; --ink:#1c2420; --muted:#5c6a62; --line:#d8ded8;
@@ -219,10 +219,64 @@
   .xhit:hover .hitbox{fill:rgba(255,255,255,.07);stroke:rgba(255,255,255,.45);stroke-width:1.2}
   .xhit.sel .hitbox{fill:rgba(255,255,255,.10);stroke:#ffffff;stroke-width:1.6;stroke-dasharray:6 4}
   @media (prefers-reduced-motion: reduce){ #fig4 .flux,#fig4 .coilshine{animation:none} }
+
+  /* ---- 顶层目录：一次图 / 二次图 ---- */
+  [hidden]{display:none !important}
+  .catnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .catbtn{text-align:left;border:1px solid var(--line);background:var(--board);color:#e8ede9;border-radius:14px;padding:14px 16px;cursor:pointer;min-height:76px}
+  .catbtn .cat-t{display:block;font-size:19px;font-weight:700;line-height:1.3}
+  .catbtn .cat-d{display:block;font-size:13px;line-height:1.55;color:#9fb3a6;margin-top:4px}
+  .catbtn[aria-selected="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  .catbtn[aria-selected="true"] .cat-t{color:#5eead4}
+  @media (prefers-color-scheme: light){ .catbtn[aria-selected="true"] .cat-t{color:#2dd4bf} }
+  .secempty{border:1px solid var(--board-line);background:var(--board);color:#e8ede9;border-radius:14px;padding:28px 20px;text-align:center}
+  .secempty h2{font-size:17px;font-weight:700;margin:0 0 6px}
+  .secempty p{color:#9fb3a6;font-size:14px;line-height:1.6;margin:0}
+  /* ---- 二次图目录条目与详情 ---- */
+  .secdir{display:grid;gap:10px}
+  .secentry{text-align:left;border:1px solid var(--board-line);background:var(--board);color:#e8ede9;border-radius:14px;padding:16px;cursor:pointer;min-height:76px;width:100%}
+  .secentry:hover{border-color:var(--vdc)}
+  .secentry .se-t{display:block;font-size:19px;font-weight:700;line-height:1.3;color:#fdba74}
+  .secentry .se-d{display:block;font-size:13.5px;line-height:1.6;color:#9fb3a6;margin-top:4px}
+  .secback{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:0 16px;cursor:pointer;font-size:15px;height:42px;display:inline-flex;align-items:center;margin-bottom:12px}
+  .sechead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 2px 12px}
+  .sechead h2{font-size:20px;font-weight:700;margin:0}
+  .sechead p{font-size:14px;color:var(--muted);margin:0;line-height:1.6}
+  /* ---- GA1 静态图（二次图：呈现层共用黑底分色，标记按二次图标准） ---- */
+  .ga1 text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif}
+  .g-lbl{fill:#e8ede9;font-size:14px}
+  .g-sm{font-size:12.5px}
+  .g-xs{font-size:11px}
+  .g-lg{font-size:17px}
+  .g-15{font-size:15px}
+  .g-bold{font-weight:700}
+  .g-main{fill:#fdba74}
+  .g-neg{fill:#cbd5e1}
+  .g-earth{fill:#86efac}
+  .g-sig{fill:#7dd3fc}
+  .g-dim{fill:#9fb3a6}
+  .g-prot{fill:#fca5a5}
+  .secnote{color:var(--muted);font-size:13.5px;line-height:1.7;margin:10px 2px 0}
+  @media (max-width:640px){
+    .catnav{grid-template-columns:1fr 1fr;gap:8px}
+    .catbtn{padding:12px}
+    .catbtn .cat-t{font-size:17px}
+  }
 </style>
 </head>
 <body>
 <div class="wrap stage" id="stage">
+  <div class="catnav" role="tablist" aria-label="图纸目录">
+    <button class="catbtn" type="button" role="tab" aria-selected="true" data-cat="primary">
+      <span class="cat-t">一次图</span>
+      <span class="cat-d">图1 牵引变电所 · 图2 降压变电所 · 图3 整流器 · 图4 整流变压器</span>
+    </button>
+    <button class="catbtn" type="button" role="tab" aria-selected="false" data-cat="secondary">
+      <span class="cat-t">二次图</span>
+      <span class="cat-d">直流开关 · 第一页 GA1 一次回路</span>
+    </button>
+  </div>
+  <div id="primaryView">
   <div class="tabs" role="tablist" aria-label="选择图纸">
     <button class="tab" role="tab" aria-selected="true" data-fig="fig1">图1 · 牵引变电所</button>
     <button class="tab" role="tab" aria-selected="false" data-fig="fig2">图2 · 降压变电所</button>
@@ -395,6 +449,426 @@
     </div>
   </section>
   </div>
+  <div id="secondaryView" hidden>
+    <div class="secdir" id="secDir">
+      <button class="secentry" type="button" id="secEntryDc">
+        <span class="se-t">直流开关</span>
+        <span class="se-d">第一页 · GA1 一次回路（馈线柜 =TS05MC01）</span>
+      </button>
+    </div>
+    <div id="secDetailDc" hidden>
+      <button class="secback" type="button" id="secBackDc">‹ 二次图目录</button>
+      <div class="sechead">
+        <h2>直流开关 · 第一页</h2>
+        <p>GA1 一次回路 · 馈线柜 =TS05MC01 · 1500V直流开关柜</p>
+      </div>
+      <div class="board">
+      <svg class="ga1" viewBox="0 0 1240 1016" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="直流开关第一页 GA1 一次回路：3L+ 经 Q0 断路器、R1 分流器至 11L+ 接触网，含 76、82 与 U20 隔离放大器">
+        <rect x="0" y="0" width="1240" height="1016" fill="#101613"/>
+        <!-- 顶部母线 3L+ / 3L- / MM -->
+        <line x1="36" y1="56" x2="1064" y2="56" stroke="#ea580c" stroke-width="5" stroke-linecap="round"/>
+        <line x1="36" y1="86" x2="1064" y2="86" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+        <line x1="36" y1="116" x2="1064" y2="116" stroke="#22c55e" stroke-width="4" stroke-linecap="round"/>
+        <text x="36" y="46" class="g-lbl g-bold g-main">3L+</text>
+        <text x="112" y="46" class="g-lbl g-main">DC +1500V 5500A</text>
+        <text x="292" y="46" class="g-lbl g-sm g-dim">Cu 2x(200x10)mm</text>
+        <text x="36" y="78" class="g-lbl g-bold g-neg">3L-</text>
+        <text x="112" y="78" class="g-lbl g-neg">DC 0V 400A</text>
+        <text x="292" y="78" class="g-lbl g-sm g-dim">Cu 40x5mm</text>
+        <text x="36" y="108" class="g-lbl g-bold g-earth">MM</text>
+        <text x="292" y="108" class="g-lbl g-sm g-dim">Cu 40x5mm</text>
+        <rect x="1062" y="28" width="156" height="160" fill="none" stroke="#64746a" stroke-width="1.6" stroke-dasharray="14 5 3 5"/>
+        <text x="1074" y="60" class="g-lbl g-sm"><tspan class="g-main g-bold">3L+</tspan><tspan class="g-dim"> =TS05MC02/GA1.1</tspan></text>
+        <text x="1074" y="90" class="g-lbl g-sm"><tspan class="g-neg g-bold">3L-</tspan><tspan class="g-dim"> =TS05MC02/GA1.1</tspan></text>
+        <text x="1074" y="120" class="g-lbl g-sm"><tspan class="g-earth g-bold">MM</tspan><tspan class="g-dim"> =TS05MC02/GA1.1</tspan></text>
+        <text x="1074" y="160" class="g-lbl g-sm g-dim">=TS05MC02</text>
+        <text x="1074" y="180" class="g-lbl g-sm g-dim">+MC02</text>
+        <circle cx="618" cy="86" r="4.5" fill="#101613" stroke="#22c55e" stroke-width="2"/>
+        <circle cx="618" cy="116" r="4.5" fill="#101613" stroke="#22c55e" stroke-width="2"/>
+        <line x1="618" y1="90.5" x2="618" y2="111.5" stroke="#22c55e" stroke-width="2"/>
+        <text x="632" y="106" class="g-lbl g-sm g-earth">接地柱</text>
+        <!-- 3L+ 引下至 -X01 -->
+        <circle cx="428" cy="56" r="3.4" fill="#ea580c"/>
+        <line x1="428" y1="56" x2="428" y2="158" stroke="#ea580c" stroke-width="3"/>
+        <path d="M 419 164 A 9 9 0 0 1 437 164" fill="none" stroke="#ea580c" stroke-width="2.2"/>
+        <text x="412" y="152" text-anchor="end" class="g-lbl g-sm g-bold g-main">-X01</text>
+        <circle cx="458" cy="116" r="3.4" fill="#22c55e"/>
+        <line x1="458" y1="116" x2="458" y2="132" stroke="#22c55e" stroke-width="2"/>
+        <line x1="449" y1="132" x2="467" y2="132" stroke="#22c55e" stroke-width="2"/>
+        <line x1="452" y1="137" x2="464" y2="137" stroke="#22c55e" stroke-width="2"/>
+        <line x1="455" y1="142" x2="461" y2="142" stroke="#22c55e" stroke-width="2"/>
+        <!-- 82 直流重合闸装置 -->
+        <circle cx="624" cy="162" r="21" fill="#1c1214" stroke="#f87171" stroke-width="2.2"/>
+        <text x="624" y="168" text-anchor="middle" class="g-lbl g-lg g-bold g-prot">82</text>
+        <!-- -Q1 手车柜 / -Q0 断路器 -->
+        <rect x="160" y="182" width="360" height="262" fill="rgba(255,255,255,.02)" stroke="#64746a" stroke-width="1.6" stroke-dasharray="14 5 3 5"/>
+        <text x="148" y="318" text-anchor="end" class="g-lbl g-bold g-dim">-Q1</text>
+        <rect x="248" y="232" width="250" height="166" fill="none" stroke="#9a5a34" stroke-width="1.6" stroke-dasharray="14 5 3 5"/>
+        <text x="238" y="300" text-anchor="end" class="g-lbl g-bold g-main">-Q0</text>
+        <text x="238" y="320" text-anchor="end" class="g-lbl g-sm g-dim">/MA2.3</text>
+        <text x="238" y="340" text-anchor="end" class="g-lbl g-main">4000A</text>
+        <rect x="424.5" y="192" width="7" height="16" fill="#ea580c"/>
+        <line x1="428" y1="208" x2="428" y2="314" stroke="#ea580c" stroke-width="3"/>
+        <line x1="428" y1="344" x2="428" y2="412" stroke="#ea580c" stroke-width="3"/>
+        <circle cx="428" cy="220" r="3.4" fill="#ea580c"/>
+        <line x1="428" y1="220" x2="492" y2="220" stroke="#ea580c" stroke-width="2.4"/>
+        <rect x="492" y="216.5" width="14" height="7" fill="#ea580c"/>
+        <text x="416" y="206" text-anchor="end" class="g-lbl g-sm g-bold g-main">-X01</text>
+        <text x="488" y="206" text-anchor="end" class="g-lbl g-sm g-bold g-main">-X03</text>
+        <text x="416" y="250" text-anchor="end" class="g-lbl g-bold g-main">+</text>
+        <rect x="403" y="262" width="50" height="25" fill="#101613" stroke="#ea580c" stroke-width="2"/>
+        <text x="428" y="280" text-anchor="middle" class="g-lbl g-bold g-main">I&gt;</text>
+        <line x1="423" y1="295" x2="433" y2="305" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="423" y1="305" x2="433" y2="295" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="428" y1="344" x2="418" y2="318" stroke="#ea580c" stroke-width="2.8" stroke-linecap="round"/>
+        <text x="416" y="386" text-anchor="end" class="g-lbl g-bold g-main">-</text>
+        <circle cx="428" cy="412" r="3.4" fill="#ea580c"/>
+        <line x1="428" y1="412" x2="492" y2="412" stroke="#ea580c" stroke-width="2.4"/>
+        <rect x="492" y="408.5" width="14" height="7" fill="#ea580c"/>
+        <text x="488" y="400" text-anchor="end" class="g-lbl g-sm g-bold g-main">-X04</text>
+        <rect x="424.5" y="422" width="7" height="16" fill="#ea580c"/>
+        <text x="416" y="438" text-anchor="end" class="g-lbl g-sm g-bold g-main">-X02</text>
+        <!-- 76 直流过流跳闸装置及联动 -->
+        <circle cx="326" cy="296" r="21" fill="#1c1214" stroke="#f87171" stroke-width="2.2"/>
+        <text x="326" y="302" text-anchor="middle" class="g-lbl g-lg g-bold g-prot">76</text>
+        <polyline points="403,275 384,275 384,321" fill="none" stroke="#9fb3a6" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <rect x="373" y="321" width="22" height="22" fill="none" stroke="#9fb3a6" stroke-width="1.8"/>
+        <line x1="384" y1="321" x2="384" y2="343" stroke="#9fb3a6" stroke-width="1.4"/>
+        <line x1="373" y1="332" x2="395" y2="332" stroke="#9fb3a6" stroke-width="1.4"/>
+        <line x1="373" y1="332" x2="340" y2="332" stroke="#9fb3a6" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <rect x="312" y="324" width="28" height="16" fill="none" stroke="#9fb3a6" stroke-width="1.8"/>
+        <line x1="326" y1="317" x2="326" y2="324" stroke="#9fb3a6" stroke-width="1.8"/>
+        <line x1="326" y1="340" x2="326" y2="348" stroke="#9fb3a6" stroke-width="1.8"/>
+        <line x1="395" y1="332" x2="418" y2="332" stroke="#9fb3a6" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <!-- 柜体接地 -->
+        <circle cx="196" cy="444" r="3.4" fill="#22c55e"/>
+        <line x1="196" y1="444" x2="196" y2="460" stroke="#22c55e" stroke-width="2"/>
+        <line x1="187" y1="460" x2="205" y2="460" stroke="#22c55e" stroke-width="2"/>
+        <line x1="190" y1="465" x2="202" y2="465" stroke="#22c55e" stroke-width="2"/>
+        <line x1="193" y1="470" x2="199" y2="470" stroke="#22c55e" stroke-width="2"/>
+        <!-- 跨接 Q0 两端支路 -X03 / -F0 / -K0 / -R0 / -K0 / -X04 -->
+        <path d="M 536 211 A 9 9 0 0 1 536 229" fill="none" stroke="#ea580c" stroke-width="2.2"/>
+        <text x="520" y="200" class="g-lbl g-sm g-bold g-main">-X03</text>
+        <line x1="545" y1="220" x2="688" y2="220" stroke="#ea580c" stroke-width="2.4"/>
+        <line x1="567" y1="215" x2="577" y2="225" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="567" y1="225" x2="577" y2="215" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="566" y="204" class="g-lbl g-sm g-main">2)</text>
+        <rect x="590" y="212.5" width="34" height="15" fill="#101613" stroke="#ea580c" stroke-width="2"/>
+        <text x="590" y="204" class="g-lbl g-bold g-main">-F0</text>
+        <text x="628" y="204" class="g-lbl g-sm g-main">10A</text>
+        <text x="590" y="244" class="g-lbl g-sm g-main">1</text>
+        <text x="632" y="226" class="g-lbl g-sm g-main">2</text>
+        <line x1="657" y1="215" x2="667" y2="225" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="657" y1="225" x2="667" y2="215" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="656" y="204" class="g-lbl g-sm g-main">2)</text>
+        <line x1="688" y1="220" x2="688" y2="234" stroke="#ea580c" stroke-width="2.4"/>
+        <line x1="678" y1="262" x2="678" y2="298" stroke="#ea580c" stroke-width="2.4"/>
+        <line x1="678" y1="336" x2="678" y2="370" stroke="#ea580c" stroke-width="2.4"/>
+        <line x1="678" y1="262" x2="686" y2="239" stroke="#ea580c" stroke-width="2.4" stroke-linecap="round"/>
+        <text x="698" y="240" class="g-lbl g-sm g-main">2</text>
+        <text x="670" y="268" text-anchor="end" class="g-lbl g-sm g-main">1</text>
+        <text x="648" y="252" text-anchor="end" class="g-lbl g-bold g-main">-K0</text>
+        <text x="648" y="270" text-anchor="end" class="g-lbl g-sm g-dim">/MB1.5</text>
+        <line x1="673" y1="279" x2="683" y2="289" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="673" y1="289" x2="683" y2="279" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="690" y="290" class="g-lbl g-sm g-main">2)</text>
+        <rect x="671" y="298" width="14" height="38" fill="#101613" stroke="#ea580c" stroke-width="2"/>
+        <text x="648" y="314" text-anchor="end" class="g-lbl g-bold g-main">-R0</text>
+        <text x="648" y="332" text-anchor="end" class="g-lbl g-sm g-main">100Ω</text>
+        <line x1="673" y1="345" x2="683" y2="355" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="673" y1="355" x2="683" y2="345" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="690" y="356" class="g-lbl g-sm g-main">2)</text>
+        <line x1="688" y1="398" x2="680" y2="375" stroke="#ea580c" stroke-width="2.4" stroke-linecap="round"/>
+        <text x="670" y="376" text-anchor="end" class="g-lbl g-sm g-main">3</text>
+        <text x="698" y="404" class="g-lbl g-sm g-main">4</text>
+        <text x="648" y="382" text-anchor="end" class="g-lbl g-bold g-main">-K0</text>
+        <text x="648" y="400" text-anchor="end" class="g-lbl g-sm g-dim">/MB1.5</text>
+        <line x1="688" y1="398" x2="688" y2="412" stroke="#ea580c" stroke-width="2.4"/>
+        <path d="M 536 403 A 9 9 0 0 1 536 421" fill="none" stroke="#ea580c" stroke-width="2.2"/>
+        <text x="520" y="394" class="g-lbl g-sm g-bold g-main">-X04</text>
+        <line x1="545" y1="412" x2="688" y2="412" stroke="#ea580c" stroke-width="2.4"/>
+        <line x1="567" y1="407" x2="577" y2="417" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="567" y1="417" x2="577" y2="407" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="566" y="398" class="g-lbl g-sm g-main">2)</text>
+        <!-- -X02 / -R1 分流器 -->
+        <path d="M 419 458 A 9 9 0 0 0 437 458" fill="none" stroke="#ea580c" stroke-width="2.2"/>
+        <text x="412" y="468" text-anchor="end" class="g-lbl g-sm g-bold g-main">-X02</text>
+        <line x1="428" y1="458" x2="428" y2="668" stroke="#ea580c" stroke-width="3"/>
+        <rect x="418" y="482" width="20" height="48" fill="#101613" stroke="#ea580c" stroke-width="2.2"/>
+        <text x="412" y="496" text-anchor="end" class="g-lbl g-bold g-main">+</text>
+        <text x="412" y="528" text-anchor="end" class="g-lbl g-bold g-main">-</text>
+        <text x="392" y="500" text-anchor="end" class="g-lbl g-bold g-main">-R1</text>
+        <text x="392" y="520" text-anchor="end" class="g-lbl g-sm g-main">4000A/60mV</text>
+        <!-- R1 取样线至 U20 -->
+        <polyline points="432,486 448,490 840,490 840,540" fill="none" stroke="#38bdf8" stroke-width="2"/>
+        <polyline points="432,524 448,522 862,522 862,540" fill="none" stroke="#38bdf8" stroke-width="2"/>
+        <text transform="translate(570 480) rotate(-90)" class="g-lbl g-sm g-bold g-sig">##</text>
+        <line x1="573" y1="485" x2="583" y2="495" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="573" y1="495" x2="583" y2="485" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+        <polyline points="628,476 618,466 600,542 612,532" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="628" y="480" class="g-lbl g-sm g-bold g-sig">-X3</text>
+        <circle cx="656" cy="490" r="4.5" fill="#101613" stroke="#38bdf8" stroke-width="2"/>
+        <text x="666" y="482" class="g-lbl g-sm g-sig">1</text>
+        <polyline points="722,476 712,466 694,542 706,532" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text transform="translate(570 512) rotate(-90)" class="g-lbl g-sm g-bold g-sig">#</text>
+        <line x1="573" y1="517" x2="583" y2="527" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="573" y1="527" x2="583" y2="517" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="656" cy="522" r="4.5" fill="#101613" stroke="#38bdf8" stroke-width="2"/>
+        <text x="666" y="514" class="g-lbl g-sm g-sig">2</text>
+        <!-- 11L+ 母排与接触网 -->
+        <line x1="300" y1="668" x2="648" y2="668" stroke="#ea580c" stroke-width="5" stroke-linecap="round"/>
+        <text x="292" y="662" text-anchor="end" class="g-lbl g-bold g-main">11L+</text>
+        <text x="470" y="656" class="g-lbl g-sm g-main">Cu 120X10mm</text>
+        <circle cx="340" cy="668" r="3.4" fill="#ea580c"/>
+        <circle cx="398" cy="668" r="3.4" fill="#ea580c"/>
+        <circle cx="428" cy="668" r="3.4" fill="#ea580c"/>
+        <circle cx="458" cy="668" r="3.4" fill="#ea580c"/>
+        <circle cx="538" cy="668" r="3.4" fill="#ea580c"/>
+        <circle cx="612" cy="668" r="4.5" fill="#101613" stroke="#22c55e" stroke-width="2"/>
+        <circle cx="612" cy="694" r="4.5" fill="#101613" stroke="#22c55e" stroke-width="2"/>
+        <line x1="612" y1="672.5" x2="612" y2="689.5" stroke="#22c55e" stroke-width="2"/>
+        <text x="626" y="692" class="g-lbl g-sm g-earth">接地柱</text>
+        <line x1="340" y1="668" x2="340" y2="812" stroke="#ea580c" stroke-width="2.4"/>
+        <line x1="398" y1="668" x2="398" y2="812" stroke="#ea580c" stroke-width="2.4"/>
+        <line x1="458" y1="668" x2="458" y2="812" stroke="#ea580c" stroke-width="2.4"/>
+        <line x1="538" y1="668" x2="538" y2="812" stroke="#ea580c" stroke-width="2.4"/>
+        <line x1="320" y1="724" x2="556" y2="724" stroke="#ea580c" stroke-width="1.8"/>
+        <line x1="335" y1="719" x2="345" y2="729" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="335" y1="729" x2="345" y2="719" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="393" y1="719" x2="403" y2="729" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="393" y1="729" x2="403" y2="719" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="453" y1="719" x2="463" y2="729" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="453" y1="729" x2="463" y2="719" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="533" y1="719" x2="543" y2="729" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="533" y1="729" x2="543" y2="719" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="562" y="730" class="g-lbl g-sm g-main">1)</text>
+        <rect x="252" y="756" width="396" height="136" fill="none" stroke="#64746a" stroke-width="1.6" stroke-dasharray="14 5 3 5"/>
+        <line x1="300" y1="812" x2="624" y2="812" stroke="#ea580c" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="340" cy="812" r="3.4" fill="#ea580c"/>
+        <circle cx="398" cy="812" r="3.4" fill="#ea580c"/>
+        <circle cx="458" cy="812" r="3.4" fill="#ea580c"/>
+        <circle cx="538" cy="812" r="3.4" fill="#ea580c"/>
+        <text x="556" y="802" class="g-lbl g-main">接触网</text>
+        <!-- 图注 -->
+        <text x="36" y="806" class="g-lbl g-sm g-dim">#&#160;&#160;2XZB 30x0,25 (1,50) /tr</text>
+        <text x="36" y="830" class="g-lbl g-sm g-dim">##&#160;&#160;2XZB 30x0,25 (1,50) /O</text>
+        <text x="36" y="864" class="g-lbl g-sm g-dim">1)&#160;&#160;电缆型号和截面见一次单线图</text>
+        <text x="36" y="888" class="g-lbl g-sm g-dim">2)&#160;&#160;4GKW-AX1.8/3.0kV 2,5 BK</text>
+        <text x="664" y="908" class="g-lbl g-sm"><tspan class="g-prot g-bold">76</tspan><tspan class="g-dim">&#160;&#160;&#160;直流过流跳闸装置</tspan></text>
+        <text x="664" y="932" class="g-lbl g-sm"><tspan class="g-prot g-bold">82</tspan><tspan class="g-dim">&#160;&#160;&#160;直流重合闸装置</tspan></text>
+        <text x="1218" y="1002" text-anchor="end" class="g-lbl g-sm g-dim">除非特别说明，否则电缆为 WDZRY 1,5 黑</text>
+        <!-- MM 至 U20 接地 -->
+        <circle cx="728" cy="116" r="3.4" fill="#22c55e"/>
+        <circle cx="750" cy="116" r="3.4" fill="#22c55e"/>
+        <polyline points="728,116 728,788 800,788 800,740" fill="none" stroke="#22c55e" stroke-width="2"/>
+        <polyline points="750,116 750,772 820,772 820,740" fill="none" stroke="#22c55e" stroke-width="2"/>
+        <line x1="712" y1="300" x2="766" y2="300" stroke="#22c55e" stroke-width="1.8"/>
+        <line x1="745" y1="293" x2="755" y2="307" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="745" y1="307" x2="755" y2="293" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="772" y="304" class="g-lbl g-sm g-sig">WDZRY 1,5 GR</text>
+        <!-- -U20 隔离放大器 -->
+        <rect x="764" y="540" width="392" height="200" fill="rgba(45,212,191,.04)" stroke="#2dd4bf" stroke-width="2.2"/>
+        <line x1="764" y1="740" x2="1156" y2="540" stroke="#2dd4bf" stroke-width="1.8"/>
+        <line x1="788" y1="732" x2="1142" y2="554" stroke="#2dd4bf" stroke-width="1.2" opacity=".65"/>
+        <text x="752" y="644" text-anchor="end" class="g-lbl g-bold g-sig">-U20</text>
+        <text transform="translate(784 632) rotate(-90)" text-anchor="middle" class="g-lbl g-xs g-sig">Sitras PRO BAplus 隔离放大器</text>
+        <text transform="translate(802 632) rotate(-90)" text-anchor="middle" class="g-lbl g-xs g-dim">A5E006968873</text>
+        <!-- U20 上端引脚 -->
+        <polyline points="818,540 818,424 968,424 968,540" fill="none" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="968" y1="462" x2="1042" y2="462" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="963" y1="457" x2="973" y2="467" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="963" y1="467" x2="973" y2="457" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="1037" y1="457" x2="1047" y2="467" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="1037" y1="467" x2="1047" y2="457" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="1054" y="468" class="g-lbl g-sm g-bold g-sig">#</text>
+        <line x1="1042" y1="540" x2="1042" y2="86" stroke="#94a3b8" stroke-width="2.2"/>
+        <circle cx="1042" cy="86" r="3.4" fill="#94a3b8"/>
+        <g class="g-lbl g-sm g-sig">
+          <text transform="translate(814 534) rotate(-90)">60</text>
+          <text transform="translate(836 534) rotate(-90)">57</text>
+          <text transform="translate(858 534) rotate(-90)">56</text>
+          <text transform="translate(890 534) rotate(-90)">53</text>
+          <text transform="translate(908 534) rotate(-90)">52</text>
+          <text transform="translate(964 534) rotate(-90)">45</text>
+          <text transform="translate(1002 534) rotate(-90)">42</text>
+          <text transform="translate(1020 534) rotate(-90)">39</text>
+          <text transform="translate(1038 534) rotate(-90)">34</text>
+        </g>
+        <g class="g-lbl g-sm g-sig">
+          <text transform="translate(823 548) rotate(-90)" text-anchor="end">-U IU</text>
+          <text transform="translate(845 548) rotate(-90)" text-anchor="end">+U II</text>
+          <text transform="translate(867 548) rotate(-90)" text-anchor="end">+U IU/-U II</text>
+          <text transform="translate(899 548) rotate(-90)" text-anchor="end">+U IT</text>
+          <text transform="translate(917 548) rotate(-90)" text-anchor="end">-U IT</text>
+          <text transform="translate(973 548) rotate(-90)" text-anchor="end">10V</text>
+          <text transform="translate(1011 548) rotate(-90)" text-anchor="end">1000V</text>
+          <text transform="translate(1029 548) rotate(-90)" text-anchor="end">2000V</text>
+          <text transform="translate(1047 548) rotate(-90)" text-anchor="end">4000V</text>
+        </g>
+        <g stroke="#38bdf8" stroke-width="1.6">
+          <line x1="894" y1="532" x2="894" y2="540"/><line x1="912" y1="532" x2="912" y2="540"/>
+          <line x1="1006" y1="532" x2="1006" y2="540"/><line x1="1024" y1="532" x2="1024" y2="540"/>
+        </g>
+        <!-- U20 右端 FO / INV / LINK 跳线 -->
+        <text x="1218" y="572" text-anchor="end" class="g-lbl g-sm g-sig">/GB2.3</text>
+        <text x="1088" y="590" text-anchor="end" class="g-lbl g-sm g-sig">CU</text>
+        <text x="1112" y="564" text-anchor="middle" class="g-lbl g-sm g-sig">FO</text>
+        <circle cx="1112" cy="584" r="12" fill="#101613" stroke="#38bdf8" stroke-width="2"/>
+        <polyline points="1106,590 1112,580 1110,586 1118,578" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+        <polyline points="1130,578 1138,584 1130,590" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+        <path d="M 1156 576 A 8 8 0 0 0 1156 592" fill="none" stroke="#38bdf8" stroke-width="2"/>
+        <rect x="1164" y="580" width="14" height="8" fill="#38bdf8"/>
+        <line x1="1178" y1="584" x2="1196" y2="584" stroke="#38bdf8" stroke-width="2"/>
+        <g class="g-lbl g-sm g-sig">
+          <text x="1144" y="624" text-anchor="end">INV</text>
+          <text x="1144" y="644" text-anchor="end">INV</text>
+          <text x="1144" y="676" text-anchor="end">COM</text>
+          <text x="1144" y="694" text-anchor="end">60mV</text>
+          <text x="1144" y="712" text-anchor="end">90mV</text>
+          <text x="1144" y="730" text-anchor="end">150mV</text>
+          <text x="1190" y="617">10</text>
+          <text x="1190" y="637">9</text>
+          <text x="1190" y="669">29</text>
+          <text x="1190" y="687">28</text>
+          <text x="1190" y="705">27</text>
+          <text x="1190" y="723">26</text>
+        </g>
+        <g stroke="#38bdf8" stroke-width="1.8">
+          <line x1="1156" y1="620" x2="1184" y2="620"/>
+          <line x1="1156" y1="640" x2="1184" y2="640"/>
+          <line x1="1156" y1="672" x2="1184" y2="672"/>
+          <line x1="1156" y1="690" x2="1184" y2="690"/>
+          <line x1="1156" y1="708" x2="1184" y2="708"/>
+          <line x1="1156" y1="726" x2="1184" y2="726"/>
+        </g>
+        <polyline points="1184,672 1212,672 1212,708 1184,708" fill="none" stroke="#38bdf8" stroke-width="2"/>
+        <!-- LINK 量程表 -->
+        <rect x="1004" y="618" width="108" height="70" fill="#101613" stroke="#64746a" stroke-width="1.6"/>
+        <line x1="1040" y1="618" x2="1040" y2="688" stroke="#64746a" stroke-width="1.2"/>
+        <line x1="1076" y1="618" x2="1076" y2="688" stroke="#64746a" stroke-width="1.2"/>
+        <line x1="1004" y1="632" x2="1112" y2="632" stroke="#64746a" stroke-width="1.2"/>
+        <line x1="1004" y1="646" x2="1112" y2="646" stroke="#64746a" stroke-width="1.2"/>
+        <line x1="1004" y1="660" x2="1112" y2="660" stroke="#64746a" stroke-width="1.2"/>
+        <line x1="1004" y1="674" x2="1112" y2="674" stroke="#64746a" stroke-width="1.2"/>
+        <g class="g-lbl g-sig" font-size="10.5" text-anchor="middle">
+          <text x="1022" y="628">LINK</text>
+          <text x="1058" y="628">U<tspan dy="3" font-size="8">FI</tspan></text>
+          <text x="1094" y="628">U<tspan dy="3" font-size="8">AI</tspan></text>
+          <text x="1022" y="642">29-28</text><text x="1058" y="642">60mV</text><text x="1094" y="642">10V</text>
+          <text x="1022" y="656">29-27</text><text x="1058" y="656">90mV</text><text x="1094" y="656">10V</text>
+          <text x="1022" y="670">29-26</text><text x="1058" y="670">150mV</text><text x="1094" y="670">10V</text>
+          <text x="1022" y="684">-</text><text x="1058" y="684">300mV</text><text x="1094" y="684">10V</text>
+        </g>
+        <!-- U20 下端引脚 -->
+        <line x1="800" y1="700" x2="800" y2="712" stroke="#22c55e" stroke-width="2"/>
+        <line x1="791" y1="712" x2="809" y2="712" stroke="#22c55e" stroke-width="2"/>
+        <line x1="794" y1="717" x2="806" y2="717" stroke="#22c55e" stroke-width="2"/>
+        <line x1="797" y1="722" x2="803" y2="722" stroke="#22c55e" stroke-width="2"/>
+        <g class="g-lbl g-sm g-sig">
+          <text transform="translate(861 732) rotate(-90)">+24V</text>
+          <text transform="translate(881 732) rotate(-90)">0V</text>
+          <text transform="translate(921 732) rotate(-90)">U OU</text>
+          <text transform="translate(937 732) rotate(-90)">0V</text>
+          <text transform="translate(953 732) rotate(-90)">I OU</text>
+          <text transform="translate(969 732) rotate(-90)">0V</text>
+          <text transform="translate(995 732) rotate(-90)">U OU;T</text>
+          <text transform="translate(1011 732) rotate(-90)">0V</text>
+          <text transform="translate(1027 732) rotate(-90)">I OU;T</text>
+          <text transform="translate(1043 732) rotate(-90)">0V</text>
+          <text transform="translate(1069 732) rotate(-90)">U OI</text>
+          <text transform="translate(1085 732) rotate(-90)">0V</text>
+          <text transform="translate(1101 732) rotate(-90)">I OI</text>
+          <text transform="translate(1117 732) rotate(-90)">0V</text>
+        </g>
+        <g class="g-lbl g-sm g-sig">
+          <text transform="translate(796 748) rotate(-90)" text-anchor="end">1</text>
+          <text transform="translate(816 748) rotate(-90)" text-anchor="end">2</text>
+          <text transform="translate(852 748) rotate(-90)" text-anchor="end">4</text>
+          <text transform="translate(872 748) rotate(-90)" text-anchor="end">5</text>
+          <text transform="translate(912 748) rotate(-90)" text-anchor="end">12</text>
+          <text transform="translate(928 748) rotate(-90)" text-anchor="end">13</text>
+          <text transform="translate(944 748) rotate(-90)" text-anchor="end">14</text>
+          <text transform="translate(960 748) rotate(-90)" text-anchor="end">15</text>
+          <text transform="translate(986 748) rotate(-90)" text-anchor="end">16</text>
+          <text transform="translate(1002 748) rotate(-90)" text-anchor="end">17</text>
+          <text transform="translate(1018 748) rotate(-90)" text-anchor="end">18</text>
+          <text transform="translate(1034 748) rotate(-90)" text-anchor="end">19</text>
+          <text transform="translate(1060 748) rotate(-90)" text-anchor="end">21</text>
+          <text transform="translate(1076 748) rotate(-90)" text-anchor="end">22</text>
+          <text transform="translate(1092 748) rotate(-90)" text-anchor="end">23</text>
+          <text transform="translate(1108 748) rotate(-90)" text-anchor="end">24</text>
+        </g>
+        <g stroke="#38bdf8" stroke-width="1.6">
+          <line x1="916" y1="740" x2="916" y2="748"/><line x1="932" y1="740" x2="932" y2="748"/>
+          <line x1="948" y1="740" x2="948" y2="748"/><line x1="964" y1="740" x2="964" y2="748"/>
+          <line x1="990" y1="740" x2="990" y2="748"/><line x1="1006" y1="740" x2="1006" y2="748"/>
+          <line x1="1022" y1="740" x2="1022" y2="748"/><line x1="1038" y1="740" x2="1038" y2="748"/>
+          <line x1="1096" y1="740" x2="1096" y2="748"/><line x1="1112" y1="740" x2="1112" y2="748"/>
+        </g>
+        <!-- U20 电源 /GB2.4 -->
+        <polyline points="856,740 856,820 712,820" fill="none" stroke="#22c55e" stroke-width="2.2"/>
+        <polyline points="876,740 876,848 712,848" fill="none" stroke="#94a3b8" stroke-width="2.2"/>
+        <text x="704" y="824" text-anchor="end" class="g-lbl g-sm g-dim">/GB2.4</text>
+        <text x="724" y="812" class="g-lbl g-sm g-bold g-earth">+24V</text>
+        <text x="782" y="812" class="g-lbl g-sm g-dim">1/M DC 24V</text>
+        <text x="704" y="852" text-anchor="end" class="g-lbl g-sm g-dim">/GB2.4</text>
+        <text x="724" y="840" class="g-lbl g-sm g-neg">0V</text>
+        <!-- -P21 电流表 -->
+        <polyline points="1018,806 1032,794 1126,812 1112,826" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="1064" y1="740" x2="1064" y2="918" stroke="#38bdf8" stroke-width="2.2"/>
+        <polyline points="1080,740 1080,812 1104,812 1104,972 1064,972 1064,946" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
+        <text x="1048" y="852" text-anchor="end" class="g-lbl g-sm g-bold g-sig">-X1</text>
+        <text transform="translate(1057 856) rotate(-90)" class="g-lbl g-sm g-sig">135</text>
+        <circle cx="1064" cy="844" r="4.5" fill="#101613" stroke="#38bdf8" stroke-width="2"/>
+        <text transform="translate(1097 856) rotate(-90)" class="g-lbl g-sm g-sig">136</text>
+        <circle cx="1104" cy="844" r="4.5" fill="#101613" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="1059" y1="879" x2="1069" y2="889" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="1059" y1="889" x2="1069" y2="879" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="1046" y="890" text-anchor="end" class="g-lbl g-sm g-dim">WDZRY 1,5 BK</text>
+        <line x1="1099" y1="879" x2="1109" y2="889" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="1099" y1="889" x2="1109" y2="879" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="1122" y="890" class="g-lbl g-sm g-dim">WDZRY 1,5 GR</text>
+        <circle cx="1064" cy="932" r="14" fill="#101613" stroke="#38bdf8" stroke-width="2.2"/>
+        <text x="1064" y="937" text-anchor="middle" class="g-lbl g-15 g-bold g-sig">A</text>
+        <text x="1042" y="924" text-anchor="end" class="g-lbl g-bold g-sig">+</text>
+        <text x="1042" y="942" text-anchor="end" class="g-lbl g-bold g-sig">-P21</text>
+        <text x="1042" y="960" text-anchor="end" class="g-lbl g-xs g-dim">-10V...0...+10V/</text>
+        <text x="1042" y="976" text-anchor="end" class="g-lbl g-xs g-dim">-6000A...0...+6000A</text>
+      </svg>
+      </div>
+      <p class="secnote">二次图标记（与一次图分开）：× 端子连接点 · ○ 端子（-X3 的 1/2、-X1 的 135/136）· 2) 线缆去向引用 · ## / # 线缆标记 · 元件代号带负号（-Q0 / -K0 / -F0 / -X03），端子号标在元件两端；触点开合由符号本身表示，不用一次图的合/分状态点和 /// 电缆标记。黑底与回路分色是与一次图共用的呈现层。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---- 顶层目录切换：一次图 / 二次图 ---- */
+(function(){
+  var primary=document.getElementById("primaryView"),
+      secondary=document.getElementById("secondaryView");
+  document.querySelectorAll(".catbtn").forEach(function(b){
+    b.addEventListener("click",function(){
+      var cat=b.getAttribute("data-cat");
+      document.querySelectorAll(".catbtn").forEach(function(x){x.setAttribute("aria-selected",x===b?"true":"false");});
+      if(cat==="secondary" && document.body.classList.contains("rot")){
+        var land=document.getElementById("landBtn"); if(land) land.click();
+      }
+      primary.hidden=(cat!=="primary");
+      secondary.hidden=(cat!=="secondary");
+    });
+  });
+  /* 二次图目录条目：直流开关第一页（静态图） */
+  var secDir=document.getElementById("secDir"),
+      secDetail=document.getElementById("secDetailDc");
+  document.getElementById("secEntryDc").addEventListener("click",function(){
+    secDir.hidden=true; secDetail.hidden=false;
+  });
+  document.getElementById("secBackDc").addEventListener("click",function(){
+    secDetail.hidden=true; secDir.hidden=false;
+  });
+})();
+</script>
 
 <script>
 "use strict";
