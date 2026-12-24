@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>一次图 · 二次图 — 变电所动态图纸</title>
+<title>一次图 · 二次图 · 看图识物 — 变电所动态图纸</title>
 <style>
   :root{
     --bg:#f4f5f2; --panel:#ffffff; --ink:#1c2420; --muted:#5c6a62; --line:#d8ded8;
@@ -220,9 +220,9 @@
   .xhit.sel .hitbox{fill:rgba(255,255,255,.10);stroke:#ffffff;stroke-width:1.6;stroke-dasharray:6 4}
   @media (prefers-reduced-motion: reduce){ #fig4 .flux,#fig4 .coilshine{animation:none} }
 
-  /* ---- 顶层目录：一次图 / 二次图 ---- */
+  /* ---- 顶层目录：一次图 / 二次图 / 看图识物 ---- */
   [hidden]{display:none !important}
-  .catnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .catnav{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
   .catbtn{text-align:left;border:1px solid var(--line);background:var(--board);color:#e8ede9;border-radius:14px;padding:14px 16px;cursor:pointer;min-height:76px}
   .catbtn .cat-t{display:block;font-size:19px;font-weight:700;line-height:1.3}
   .catbtn .cat-d{display:block;font-size:13px;line-height:1.55;color:#9fb3a6;margin-top:4px}
@@ -264,6 +264,64 @@
     .catnav{grid-template-columns:1fr 1fr;gap:8px}
     .catbtn{padding:12px}
     .catbtn .cat-t{font-size:17px}
+    .catbtn[data-cat="quiz"]{grid-column:1/-1;min-height:0}
+  }
+  /* ---- 看图识物 · 第一题 看牌认端子（样张合入，类名 kp- 前缀与图纸样式隔离） ---- */
+  .quizentry:hover{border-color:#38bdf8}
+  .quizentry .se-t{color:#7dd3fc}
+  .kp-panel{background:#071627;border-radius:18px;overflow:hidden;color:#10233c}
+  .kp-hero{padding:26px 20px 14px;color:#fff;background:linear-gradient(180deg,#12395f,#071627)}
+  .kp-hero h2{margin:0;font-size:30px;letter-spacing:.02em;line-height:1.3}
+  .kp-hero p{margin:8px 0 0;color:#bcd3ea;font-size:14px;line-height:1.5}
+  .kp-wrap{max-width:520px;margin:0 auto;padding:0 12px 28px}
+  .kp-hero .kp-wrap{padding-bottom:0}
+  .kp-card{background:#f7fbff;border-radius:22px;padding:16px;box-shadow:0 12px 34px rgba(0,0,0,.35)}
+  .kp-top{display:flex;align-items:center;gap:10px;font-weight:800}
+  .kp-dots{display:flex;gap:5px;flex:1}
+  .kp-dot{width:16px;height:6px;border-radius:99px;background:#d7e3ef}
+  .kp-dot.ok{background:#0a9b6c}.kp-dot.bad{background:#e86a2c}.kp-dot.now{background:#1668dc}
+  .kp-count{color:#1668dc;font-weight:900}
+  .kp-orig{border:0;background:#e3efff;color:#1668dc;font-weight:800;border-radius:10px;padding:7px 10px;cursor:pointer}
+  .kp-stage{position:relative;margin-top:14px;border-radius:16px;overflow:hidden;background:#26313d;min-height:330px}
+  .kp-stage img{width:100%;height:100%;min-height:330px;object-fit:cover;display:none;transition:transform .25s}
+  .kp-stage.has-photo img{display:block}
+  .kp-stage.has-photo .kp-drawing{display:none}
+  .kp-stage.big img{transform:scale(1.28)}
+  .kp-zoom{position:absolute;right:10px;top:10px;z-index:3;border:0;border-radius:10px;padding:8px 13px;background:rgba(10,25,45,.78);color:#fff;font-weight:800;cursor:pointer}
+  .kp-note{position:absolute;left:10px;bottom:10px;z-index:3;background:rgba(10,25,45,.78);color:#fff;border-radius:9px;padding:6px 9px;font-size:12px}
+  .kp-drawing{padding:22px 18px;transition:transform .25s;transform-origin:center}
+  .kp-stage.big .kp-drawing{transform:scale(1.28)}
+  .kp-plate{margin:0 auto 10px;width:58%;text-align:center;background:linear-gradient(180deg,#2d9bd8,#1476bd);color:#fff;font-size:34px;font-weight:900;letter-spacing:.08em;padding:9px;border:3px solid #bfe5fb;border-radius:5px}
+  .kp-rows{width:62%;margin:0 auto;background:#e8edf2;border-radius:6px;overflow:hidden}
+  .kp-row{display:grid;grid-template-columns:44px 1fr 1fr 54px;align-items:center;height:34px;border-bottom:1px solid #cbd5df;background:#f4f7fa}
+  .kp-row b{text-align:center;background:#fff;height:100%;display:grid;place-items:center;border-right:1px solid #cbd5df}
+  .kp-screw{width:22px;height:22px;margin:auto;border-radius:50%;background:#39434e;position:relative}
+  .kp-screw:after{content:"";position:absolute;left:3px;right:3px;top:10px;height:2px;background:#cfd8e2;transform:rotate(-35deg)}
+  .kp-wire{height:12px;background:#d8dde2;border-radius:99px;margin-right:-8px}
+  .kp-q{font-size:23px;line-height:1.35;margin:18px 2px 14px}
+  .kp-opt{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:2px solid #c9dcf2;background:#eef5ff;color:#17365c;border-radius:15px;padding:16px;margin:10px 0;font-size:18px;font-weight:750;cursor:pointer}
+  .kp-opt i{width:26px;height:26px;flex:0 0 26px;border:2px solid #9db9d8;border-radius:50%;margin-left:12px}
+  .kp-opt.right{border-color:#0a9b6c;background:#e6f7f0}
+  .kp-opt.wrong{border-color:#e86a2c;background:#fff0e8}
+  .kp-opt:disabled{opacity:1;color:#17365c;cursor:default}
+  .kp-explain{display:none;margin-top:16px}
+  .kp-explain.show{display:block}
+  .kp-explain h3{font-size:23px;margin:0 0 8px}
+  .kp-explain p{font-size:17px;line-height:1.65;color:#33506f;margin:6px 0}
+  .kp-verdict{float:right;font-weight:900}
+  .kp-verdict.ok{color:#07865d}.kp-verdict.bad{color:#d95416}
+  .kp-next{display:none;width:100%;border:0;border-radius:15px;padding:17px;background:#1267d8;color:#fff;font-size:20px;font-weight:900;margin-top:16px;cursor:pointer}
+  .kp-next.show{display:block}
+  .kp-tools{margin-top:14px;color:#c8d9ec;font-size:14px;line-height:1.6}
+  .kp-tools label{display:block;background:#102a47;border:1px dashed #4b739d;border-radius:14px;padding:13px 15px;color:#fff;font-weight:750;cursor:pointer}
+  .kp-tools input{display:none}
+  .kp-tools p{margin:10px 2px 0}
+  .kp-final{text-align:center;padding:28px 8px}
+  .kp-final .kp-score{font-size:54px;font-weight:950;color:#1267d8}
+  @media (max-width:640px){
+    .kp-plate{width:72%}
+    .kp-rows{width:84%}
+    .kp-row{grid-template-columns:36px 1fr 1fr 40px}
   }
 </style>
 </head>
@@ -277,6 +335,10 @@
     <button class="catbtn" type="button" role="tab" aria-selected="false" data-cat="secondary">
       <span class="cat-t">二次图</span>
       <span class="cat-d">直流开关 · GA1–RB1 共12页</span>
+    </button>
+    <button class="catbtn" type="button" role="tab" aria-selected="false" data-cat="quiz">
+      <span class="cat-t">看图识物</span>
+      <span class="cat-d">第一题 · 看牌认端子 · 共4小题</span>
     </button>
   </div>
   <div id="primaryView">
@@ -3055,23 +3117,44 @@
       <p class="secnote">二次图标记（与一次图分开）：× 端子连接点 · ○ 端子 · 2) 线缆去向引用 · ## / # 线缆标记 · 元件代号带负号（如 -Q0 / -K0 / -F51.2 / -X10），端子号标在元件两端；触点开合由符号本身表示，虚线/点划线为装置与柜体边界，跨页引用（如 /MA1.5）保留；不用一次图的合/分状态点、锁标和 /// 电缆标记。黑底与回路分色是与一次图共用的呈现层。</p>
     </div>
   </div>
+  <div id="quizView" hidden>
+    <div class="secdir" id="quizDir">
+      <button class="secentry quizentry" type="button" id="quizEntryKp">
+        <span class="se-t">第一题 · 看牌认端子</span>
+        <span class="se-d">看蓝牌组别认端子用途：C1D · Q2D · LD · P3D，三选一，答后有解析</span>
+      </button>
+    </div>
+    <div id="quizDetailKp" hidden>
+      <button class="secback" type="button" id="quizBackKp">‹ 看图识物目录</button>
+      <div class="kp-panel">
+        <header class="kp-hero"><div class="kp-wrap"><h2>看牌认端子</h2><p>样张先验版式和手感。图里是示意端子排，不编线号；换上你的实拍原图，就是正式版。</p></div></header>
+        <div class="kp-wrap">
+          <section class="kp-card" id="kpCard" aria-label="看牌认端子答题"></section>
+          <div class="kp-tools"><label>换一张我的实拍照片预览<input id="kpPhoto" type="file" accept="image/*"></label>
+          <p>只在本机预览，不上传。正式做时，一组端子一张近景，再加一张整屏全景；题面和解析由你审核。</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
 "use strict";
-/* ---- 顶层目录切换：一次图 / 二次图 ---- */
+/* ---- 顶层目录切换：一次图 / 二次图 / 看图识物 ---- */
 (function(){
   var primary=document.getElementById("primaryView"),
-      secondary=document.getElementById("secondaryView");
+      secondary=document.getElementById("secondaryView"),
+      quiz=document.getElementById("quizView");
   document.querySelectorAll(".catbtn").forEach(function(b){
     b.addEventListener("click",function(){
       var cat=b.getAttribute("data-cat");
       document.querySelectorAll(".catbtn").forEach(function(x){x.setAttribute("aria-selected",x===b?"true":"false");});
-      if(cat==="secondary" && document.body.classList.contains("rot")){
+      if(cat!=="primary" && document.body.classList.contains("rot")){
         var land=document.getElementById("landBtn"); if(land) land.click();
       }
       primary.hidden=(cat!=="primary");
       secondary.hidden=(cat!=="secondary");
+      quiz.hidden=(cat!=="quiz");
     });
   });
   /* 二次图目录条目：直流开关第一页（静态图） */
@@ -4635,6 +4718,89 @@ window.refreshTicket=refreshTicket;
   }
   document.querySelectorAll(".tab").forEach(function(b){ b.addEventListener("click",function(){ setTimeout(syncX,0); }); });
   syncX();
+})();
+</script>
+<script>
+"use strict";
+/* ================= 看图识物 · 第一题 看牌认端子（样张合入：4题 C1D/Q2D/LD/P3D，题目与解析原样） ================= */
+(function(){
+  var quizDir=document.getElementById("quizDir"),
+      quizDetail=document.getElementById("quizDetailKp");
+  document.getElementById("quizEntryKp").addEventListener("click",function(){
+    quizDir.hidden=true; quizDetail.hidden=false;
+  });
+  document.getElementById("quizBackKp").addEventListener("click",function(){
+    quizDetail.hidden=true; quizDir.hidden=false;
+  });
+
+  var QS=[
+  {plate:"C1D",q:"图里的 C1D 端子用来做什么？",opts:["操作箱出口，把操作命令送出去","把信号送去故障录波","两套保护之间传配合信号"],a:0,t:"C1D 是操作箱出口端子。",d:"先看蓝牌组别，再顺着线号牌确认它去往操作箱。"},
+  {plate:"Q2D",q:"图里的 Q2D 端子属于哪一路？",opts:["录波回路","强电开入回路","保护间配合回路"],a:1,t:"Q2D 是强电开入端子。",d:"认这类端子，先分清信号是从现场强电侧进来，还是装置之间互传。"},
+  {plate:"LD",q:"图里的 LD 端子用来做什么？",opts:["把跳合闸命令送给断路器","把保护动作等信号送去故障录波","把断线信号送给测控装置"],a:1,t:"LD 是录波端子。",d:"LD 把保护动作等信号送至故障录波装置，供故障分析使用。"},
+  {plate:"P3D",q:"图里的 P3D 端子用来做什么？",opts:["在两套保护之间传递配合信号","把跳合闸命令送给断路器","把断线信号送给测控装置"],a:0,t:"P3D 是保护间配合端子。",d:"它属于 PD 类，用来在不同保护装置之间传递配合信号。看信号两头，发送和接收的都是保护装置。"}
+  ];
+  var i=0,score=0,streak=0,results=[],photoURL="";
+  var card=document.getElementById("kpCard");
+  function drawing(plate){
+    var rows="";
+    for(var n=1;n<=8;n++) rows+='<div class="kp-row"><b>'+n+'</b><span class="kp-screw"></span><span class="kp-screw"></span><span class="kp-wire"></span></div>';
+    return '<div class="kp-drawing"><div class="kp-plate">'+plate+'</div><div class="kp-rows">'+rows+'</div></div>';
+  }
+  function toggleZoom(){
+    var st=card.querySelector(".kp-stage");
+    if(st) st.classList.toggle("big");
+  }
+  function render(){
+    if(i>=QS.length){
+      card.innerHTML='<div class="kp-final"><div>样张完成</div><div class="kp-score">'+score+' / '+QS.length+'</div><p>正式版可扩到 10 题两关：第一关看牌认组别，第二关看回路选端子。</p><button type="button" class="kp-next show" id="kpReset">再答一遍</button></div>';
+      document.getElementById("kpReset").addEventListener("click",function(){
+        i=0;score=0;streak=0;results=[];render();
+      });
+      return;
+    }
+    var x=QS[i];
+    var dots=QS.map(function(_,n){
+      return '<span class="kp-dot '+(results[n]===true?"ok":results[n]===false?"bad":n===i?"now":"")+'"></span>';
+    }).join("");
+    card.innerHTML=
+      '<div class="kp-top"><span>端子排样张</span><span class="kp-dots">'+dots+'</span><span class="kp-count">'+(i+1)+' / '+QS.length+'</span><button type="button" class="kp-orig">看原片 ›</button></div>'
+      +'<div class="kp-stage '+(photoURL?"has-photo":"")+'">'
+      +(photoURL?'<img src="'+photoURL+'" alt="实拍照片预览">':drawing(x.plate))
+      +'<button type="button" class="kp-zoom">放大</button><span class="kp-note">'+(photoURL?"你的实拍原图预览":"示意端子排 · 待换实拍原图")+'</span></div>'
+      +'<h3 class="kp-q">'+x.q+'</h3><div class="kp-opts">'
+      +x.opts.map(function(o,n){return '<button type="button" class="kp-opt" data-n="'+n+'"><span>'+o+'</span><i></i></button>';}).join("")
+      +'</div><div class="kp-explain"></div>'
+      +'<button type="button" class="kp-next">'+(i===QS.length-1?"看结果":"下一题")+'</button>';
+    card.querySelector(".kp-orig").addEventListener("click",toggleZoom);
+    card.querySelector(".kp-zoom").addEventListener("click",toggleZoom);
+    card.querySelectorAll(".kp-opt").forEach(function(b){
+      b.addEventListener("click",function(){ answer(parseInt(b.getAttribute("data-n"),10)); });
+    });
+    card.querySelector(".kp-next").addEventListener("click",function(){ i++; render(); });
+  }
+  function answer(n){
+    var x=QS[i],ok=(n===x.a);
+    results[i]=ok;
+    if(ok){score++;streak++;}else{streak=0;}
+    card.querySelectorAll(".kp-opt").forEach(function(b,m){
+      b.disabled=true;
+      if(m===x.a) b.classList.add("right");
+      if(m===n&&!ok) b.classList.add("wrong");
+    });
+    var e=card.querySelector(".kp-explain");
+    e.innerHTML='<span class="kp-verdict '+(ok?"ok":"bad")+'">'+(ok?(streak>1?"连续答对 "+streak+" 题！":"答对了！"):"差一点！")+'</span><h3>'+x.t+'</h3><p>'+x.d+'</p>';
+    e.classList.add("show");
+    card.querySelector(".kp-next").classList.add("show");
+    card.querySelectorAll(".kp-dot")[i].className="kp-dot "+(ok?"ok":"bad");
+  }
+  document.getElementById("kpPhoto").addEventListener("change",function(e){
+    var f=e.target.files[0];
+    if(!f) return;
+    if(photoURL) URL.revokeObjectURL(photoURL);
+    photoURL=URL.createObjectURL(f);
+    render();
+  });
+  render();
 })();
 </script>
 </body>
